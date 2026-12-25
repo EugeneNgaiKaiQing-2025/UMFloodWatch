@@ -934,3 +934,48 @@ Do not expose credentials in the report.
 Remain in Phase 2.
 Do not proceed to Phase 3 automatically.
 ```
+
+## 2026-12-25 | Phase 2 migration and Firebase setup | ChatGPT (Codex)
+
+**Assistance** Verified the Firebase project and Android registration in Console and validated the downloaded configuration. Independently copied the Git history to the requested local directory, preserved the original project, moved the configuration into app/, and added the Google Services plugin and Firebase Auth and Firestore dependencies. Enabled Email/Password and Anonymous Authentication. Created Standard Firestore in Singapore with production deny-all rules. Spark remained active.
+
+**Files affected** In the new directory, build.gradle.kts, app/build.gradle.kts, docs/PROGRESS.md, docs/PROJECT_CONTEXT.md, README.md and AI_USAGE_LOG.md were updated. The ignored app/google-services.json was moved from Downloads. Local Git tracking metadata was corrected after cloning; no commit or push was made.
+
+**Human verification and modifications** Pending student and team review. Record actual verification and modifications after review.
+
+**Testing** The normal JDK 21 Gradle :app:assembleDebug build succeeded in 4m 8s. The APK installed and cold-launched on the emulator. FirebaseInitProvider logged FirebaseApp initialization successful. Authentication sign-in, Firestore client access, rules, offline and load tests remain unverified. No billing upgrade or paid services were enabled.
+
+**Actual prompt**
+
+~~~~text
+I have manually created the UMFloodWatch Firebase project\
+and registered the Android application.\
+\
+The google-services.json file has been downloaded\
+to my Downloads folder.\
+\
+Please continue Phase 2 directly on my local computer.\
+\
+1\. Verify the Firebase project and Android package name.\
+2\. Safely copy the Android project to\
+&#x20;  C:\AndroidProjects\UMFloodWatch to avoid potential\
+&#x20;  OneDrive directory locking issues.\
+3\. Preserve the original project and Git history.\
+4\. Verify the new project builds successfully.\
+5\. Locate and validate google-services.json.\
+6\. Move it into the correct app/ module directory.\
+7\. Configure Firebase Authentication and Cloud Firestore\
+&#x20;  dependencies.\
+8\. Enable Email/Password and Anonymous Authentication.\
+9\. Create Firestore using Production Mode and Singapore\
+&#x20;  region if available.\
+10\. Verify Firebase initialization and Gradle build.\
+11\. Update project documentation and AI usage log.\
+\
+Do not enable billing or upgrade to Blaze.\
+Do not delete the original project.\
+Do not push to GitHub yet.\
+Do not proceed to Phase 3.\
+\
+Communicate with me in Chinese.
+~~~~

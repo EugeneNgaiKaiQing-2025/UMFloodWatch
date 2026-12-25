@@ -24,13 +24,13 @@ The video is 10–15 minutes, due 3 January 2027 at noon. The report is due 10 J
 
 The existing single app module uses Java, XML, Material and View Binding. Gradle Kotlin DSL is used only for build configuration. The project specifies SDK 35, minimum SDK 26, Java 17 compatibility, AGP 8.7.3 and Gradle 8.9. Use lightweight ViewModels and repositories as needed. A owns setup, shared models and M01–M03. B owns M04–M05 and backend integration. Review shared schema and navigation with both developers before changing them.
 
-Firebase Authentication and Firestore are planned. Storage, Maps, messaging and trusted backend processing require separate setup and review. Cloud billing and deployment require approval. Keep credentials out of Git and privileged secrets out of the APK.
+Firebase Authentication and Firestore are configured. Storage, Maps, messaging and trusted backend processing require separate setup and review. Cloud billing and deployment require approval. Keep credentials out of Git and privileged secrets out of the APK.
 
 The supplied course brief, SDG appendix, AI declaration form and project planning PDF were reviewed during handover. The planning PDF is a proposal. For Android registration and configuration, consult the [Firebase Android setup guide](https://firebase.google.com/docs/android/setup). The [Storage billing guidance](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024) requires Blaze for Cloud Storage access. Use the [local emulator](https://firebase.google.com/docs/emulator-suite/) for rule tests without connecting to production.
 
 The collection structure in the [Phase 2 review](PHASE2_REVIEW.md), including public_reports, is approved for design and validation. The [database schema](DATABASE_SCHEMA.md) and [integration contract](INTEGRATION_CONTRACT.md) record field proposals and review items. Keep AI assessment separate from incident resolution. Missing, stale, demo or AI-only data must never be shown as confirmed safe. Verify contacts and coordinates before use.
 
-The private GitHub repository was created during Phase 2. The first push requires explicit review. Firebase project creation is pending access to the Console. The intended configuration is Spark, Analytics disabled, email/password and anonymous authentication, and a production-mode Standard Firestore database in asia-southeast1 if available. No paid services or Storage provisioning are authorized.
+The private GitHub repository was created during Phase 2. The first push requires explicit review. Firebase project umfloodwatch-5b713 is registered for com.um.floodwatch. Email/Password and Anonymous Authentication are enabled. Standard Firestore is in asia-southeast1 with production deny-all rules. The project remains on Spark. No paid services or Storage provisioning are authorized.
 
 ## Academic integrity
 
