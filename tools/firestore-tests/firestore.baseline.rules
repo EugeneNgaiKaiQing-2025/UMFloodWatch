@@ -1,0 +1,10 @@
+rules_version = '2';
+
+// Frozen deny-all baseline for local regression tests only.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

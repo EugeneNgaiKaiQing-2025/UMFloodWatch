@@ -26,3 +26,19 @@ Confirm publicationStatus values, vote revocation, email verification requiremen
 ## Verification
 
 Test serialization, null fields, time handling, role spoofing, access isolation, stale data and duplicate events using local emulators where possible. Verify rules and queries together. Record actual runtime and performance results separately. No M01–M05 feature implementation is included in this contract.
+
+## Phase 2B readiness review
+
+The collection contract, Java models and local proposed security policy are available for independent M04 and M05 design against synthetic fixtures. A/B review remains pending. Production rules remain deny-all. No M04 or M05 code is included.
+
+| Consumer | Reads or writes | Boundary |
+| --- | --- | --- |
+| M03 / A | Creates flood_reports and votes | Private report contains userId and exact location. Publish only after trusted review. |
+| M04 / B | Reads private reports in trusted processing and weather_data by zoneId | Set verificationStatus and nullable AI fields after validation. An AI result cannot set incident status or authoritative zone status. |
+| Trusted review / B | Writes public_reports, updates incident status and approved zone status | Keep publicationStatus separate from ACTIVE or RESOLVED. Review and authorization are required for resolution. |
+| M05 / B | Reads alerts, campus_zones and emergency_contacts | Use zoneId, optional reportId and alternativeZoneId. Check expiry and supporting status before suggesting an alternative. |
+| M01 / A | Updates users/{uid}.subscribedZoneIds | Subscription storage alone does not deliver notifications. B needs an agreed delivery and token ownership design. |
+
+Report submission starts with a preallocated report ID and an authorized private photo upload. After upload succeeds, A creates an ACTIVE, PENDING report with null AI fields. B validates the photo and processes it idempotently. A trusted publisher creates a minimal public projection after review. A CLEARED vote is feedback and cannot resolve the incident.
+
+Unresolved dependencies include photo storage and upload authorization, the trusted processing and publication service, the human resolution authority, notification delivery and device token handling, and verified route and contact data. The local policy uses PUBLISHED for public projections, requires a limit of 1–100 on private and public report lists, and permits up to five unique existing zone subscriptions. Confirm these choices and navigation arguments with A/B before integrating. A/B review remains pending.

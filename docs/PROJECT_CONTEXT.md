@@ -30,7 +30,7 @@ The supplied course brief, SDG appendix, AI declaration form and project plannin
 
 The collection structure in the [Phase 2 review](PHASE2_REVIEW.md), including public_reports, is approved for design and validation. The [database schema](DATABASE_SCHEMA.md) and [integration contract](INTEGRATION_CONTRACT.md) record field proposals and review items. Keep AI assessment separate from incident resolution. Missing, stale, demo or AI-only data must never be shown as confirmed safe. Verify contacts and coordinates before use.
 
-The private GitHub repository was created during Phase 2. The first push requires explicit review. Firebase project umfloodwatch-5b713 is registered for com.um.floodwatch. Email/Password and Anonymous Authentication are enabled. Standard Firestore is in asia-southeast1 with production deny-all rules. The project remains on Spark. No paid services or Storage provisioning are authorized.
+The private GitHub repository was created during Phase 2. The reviewed Firebase configuration and documentation were pushed to main in a16642a. Subsequent changes require review and authorization. Firebase project umfloodwatch-5b713 is registered for com.um.floodwatch. Email/Password and Anonymous Authentication are enabled. Standard Firestore is in asia-southeast1 with production deny-all rules. The project remains on Spark. No paid services or Storage provisioning are authorized.
 
 ## Academic integrity
 

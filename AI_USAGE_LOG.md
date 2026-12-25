@@ -979,3 +979,419 @@ Do not proceed to Phase 3.\
 \
 Communicate with me in Chinese.
 ~~~~
+## 2026-12-25 | Phase 2B shared database review | ChatGPT (Codex)
+
+**Assistance** Reviewed the schema and integration contract, documented model guidance and the proposed access policy, and prepared local Firestore emulator test scaffolding. The starter rules deny all access. An attempt to generate all assessed Java models was rejected by automatic review because it would independently complete assessed work under the Level 2 limits. No shared Java classes were generated. Students must write and review their contributions.
+
+**Files affected** .gitignore, docs/SHARED_MODELS.md, docs/FIRESTORE_SECURITY_REVIEW.md, docs/INTEGRATION_CONTRACT.md, tools/firestore-tests/, docs/PROGRESS.md, docs/PROJECT_CONTEXT.md and AI_USAGE_LOG.md. The previously reviewed Phase 2 configuration and documentation were committed and pushed to private main as a16642a4b376d08a18f3cb5b7eb6caaea5580735. New Phase 2B changes remain local and uncommitted.
+
+**Testing** Gradle :app:assembleDebug succeeded with JDK 21. Android emulator cold launch returned Status ok and Firebase initialization succeeded. The local Firestore deny-all baseline passed 4 tests. The proposed-policy suite ran 11 tests, 5 passed and 6 failed because intended allowed operations remain denied. No production rules were deployed. Authentication flows, model serialization and live data access remain unverified.
+
+**Human verification and modifications** Pending. Students should implement models and rules, review the field and access proposals with A/B, test serialization and authorization, and record their actual changes and verification. No billing or Phase 3 work was enabled.
+
+**Actual prompt**
+
+~~~~text
+Proceed with Phase 2B – Shared Database Foundation,\
+Security Review and GitHub Synchronization.\
+\
+Continue working directly in:\
+\
+C:\AndroidProjects\UMFloodWatch\
+\
+Do not modify the old OneDrive project.\
+\
+The Firebase setup, Gradle build and emulator startup\
+have been verified successfully.\
+\
+Firebase Project ID: umfloodwatch-5b713\
+Package: com.um.floodwatch\
+Pricing Plan: Spark\
+Firestore: Singapore, Standard Edition\
+\
+Read AGENTS.md, PROJECT_CONTEXT.md, PROGRESS.md,\
+DATABASE_SCHEMA.md and INTEGRATION_CONTRACT.md first.\
+\
+TASK 1 – Shared Java Models\
+\
+Review the finalized database schema and guide me\
+through establishing the shared Java model classes.\
+\
+Expected models:\
+\- User.java\
+\- CampusZone.java\
+\- FloodReport.java\
+\- Vote.java\
+\- PublicReport.java\
+\- Alert.java\
+\- EmergencyContact.java\
+\- WeatherData.java\
+\
+Confirm which models are actually required by our schema.\
+\
+Ensure Firestore compatibility, consistent field names,\
+appropriate nullable types and shared status values.\
+\
+Explain the implementation decisions and review my\
+contributions in accordance with the assignment's Level 2 AI usage policy.\
+\
+TASK 2 – Database Security\
+\
+Prepare a proposed Firestore access control policy\
+and assist me with reviewing and testing security rules.\
+\
+Requirements:\
+\- Users can only modify their own permitted profile fields.\
+\- Anonymous guests have restricted access.\
+\- Users cannot modify AI assessment fields.\
+\- Users cannot modify authoritative campus zone statuses.\
+\- Users cannot create official alerts.\
+\- Users cannot impersonate other reporters.\
+\- Prevent duplicate voting.\
+\- Protect private report information.\
+\- Deny unauthorized access by default.\
+\
+Use Firebase Emulator Suite for local rule testing\
+where available.\
+\
+Do not deploy rules to production without my approval.\
+Never use unrestricted allow read, write: if true rules.\
+\
+TASK 3 – Shared Developer Contract\
+\
+Verify that Developer B can independently develop\
+M04 and M05 using our shared architecture.\
+\
+Document:\
+\- Shared Java models\
+\- Firestore collection paths\
+\- Permitted field values\
+\- Report submission lifecycle\
+\- AI assessment lifecycle\
+\- Database ownership\
+\- Integration boundaries\
+\
+Identify unresolved dependencies without implementing\
+Developer B's modules.\
+\
+TASK 4 – GitHub Synchronization\
+\
+I authorize you to commit and push the existing reviewed\
+Phase 2 Firebase configuration and documentation changes\
+to my private GitHub repository:\
+\
+https\://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch\
+\
+Before pushing:\
+\- Verify the remote URL and repository visibility.\
+\- Verify the current Git branch.\
+\- Inspect staged files and changes.\
+\- Ensure no secrets, google-services.json,\
+&#x20; local.properties or private files are included.\
+\- Ensure existing remote work is preserved.\
+\- Do not force push.\
+\
+Use a meaningful commit message such as:\
+\
+chore: configure Firebase authentication and Firestore foundation\
+\
+Push to main and verify the remote commit.\
+\
+Keep any new, unreviewed Phase 2B implementation changes\
+separate from the approved commit.\
+\
+TASK 5 – Verification\
+\
+\- Run the normal Gradle build.\
+\- Verify emulator startup.\
+\- Report actual test results.\
+\- Update AI_USAGE_LOG.md and PROGRESS.md.\
+\- Identify remaining manual verification requirements.\
+\
+Communicate in Chinese.\
+Do not enable billing.\
+Do not proceed to Phase 3 yet.
+~~~~
+
+## 2026-12-25 | Phase 2B debugging and onboarding | ChatGPT (Codex)
+
+**Assistance** Inspected the schema, rule loading, mock identities, paths, fixtures and assertions. All six failures arise from missing proposed policy implementation. Separated the frozen deny-all baseline configuration from the proposed-policy configuration without changing acceptance expectations. Added the six-case diagnosis, User model guidance and Developer B onboarding guide. No assessed Java models, security policy or M04/M05 features were implemented.
+
+**Files affected** tools/firestore-tests/ test configuration and baseline selection, docs/FIRESTORE_TEST_DIAGNOSIS.md, docs/USER_MODEL_GUIDE.md, docs/DEVELOPER_B_GUIDE.md, docs/PROGRESS.md and AI_USAGE_LOG.md.
+
+**Verification** JDK 21 Gradle :app:assembleDebug and :app:testDebugUnitTest completed successfully. The unit test task reported NO-SOURCE, so no Android unit tests ran. Local Firestore baseline passed 4/4. Policy acceptance passed 5/11 and failed 6/11, as expected with deny-all rules. Git status showed only local uncommitted Phase 2B work. Sensitive path and simple secret-marker checks found no tracked sensitive files or markers in changes. No deployment, billing changes, commits or pushes occurred.
+
+**Human verification and modifications** Pending student-authored User.java and subsequent models and rules. Review mappings and security decisions with A/B, then run serialization and policy tests. No student source was available for code review.
+
+**Actual prompt**
+
+~~~~text
+Continue Phase 2B – Database Integration and
+Security Rules Debugging.
+
+Work directly in:
+C:\AndroidProjects\UMFloodWatch
+
+Communicate with me in Chinese.
+
+Do not repeat previously completed setup tasks.
+
+CURRENT VERIFIED STATUS:
+- GitHub main synchronized at a16642a
+- Gradle build successful
+- Emulator startup successful
+- Firebase initialization successful
+- Firestore deny-all baseline: 4/4 passed
+- Proposed security policy tests: 5/11 passed
+- Six expected allowed operations are still denied
+- Eight shared Java models pending
+- Phase 2B changes remain uncommitted
+
+Read the following existing files first:
+
+- AGENTS.md
+- docs/DATABASE_SCHEMA.md
+- docs/SHARED_MODELS.md
+- docs/FIRESTORE_SECURITY_REVIEW.md
+- docs/INTEGRATION_CONTRACT.md
+- docs/PROGRESS.md
+- AI_USAGE_LOG.md
+
+TASK 1 – Diagnose Firestore Security Test Failures
+
+Investigate all six failing test cases individually.
+
+Check:
+- Whether the emulator loads the intended rules file
+- Authentication context
+- Anonymous versus registered users
+- Document path matching
+- Required fields and allowed fields
+- Timestamp validation
+- Data type validation
+- Ownership validation
+- Test fixture consistency
+- Differences between the deny-all baseline and
+  proposed security policy
+
+Determine whether the failures originate from
+configuration, test fixtures, missing implementation
+or incorrect security rules.
+
+Correct permitted configuration and testing issues
+directly in the local project.
+
+Help me understand and correct assessed security
+logic through targeted explanations and code review.
+
+Do not weaken security requirements merely to pass tests.
+Do not remove or modify legitimate test expectations.
+Do not deploy to production.
+
+Run the tests again and provide actual results.
+
+TASK 2 – Shared Java Model Development
+
+Review all eight required Java models.
+
+- User.java
+- CampusZone.java
+- FloodReport.java
+- Vote.java
+- PublicReport.java
+- Alert.java
+- EmergencyContact.java
+- WeatherData.java
+
+Identify shared conventions and dependencies.
+
+Guide me through the student-authored implementation
+one model at a time, starting with User.java.
+
+Provide relevant Java and Firestore explanations,
+field mappings, validation requirements and targeted
+feedback on my implementation.
+
+Perform permitted code refinements directly after
+reviewing my source code.
+
+Prepare and run appropriate compatibility tests
+for the models that have been implemented.
+
+Respect the existing Level 2 AI policy and previous
+approval restrictions.
+
+TASK 3 – Developer B Readiness
+
+Review whether Developer B can begin M04 and M05
+independently using mock data.
+
+Prepare a developer onboarding document containing:
+
+- Repository cloning instructions
+- Required Android Studio configuration
+- Firebase configuration instructions
+- Git branch workflow
+- Shared database contracts
+- Expected input and output fields
+- Module integration boundaries
+- Known limitations
+- Outstanding dependencies
+
+Save it as docs/DEVELOPER_B_GUIDE.md.
+
+Do not implement Developer B's assessed features.
+
+TASK 4 – Final Verification
+
+Run available local checks:
+
+- Gradle assembleDebug
+- Existing unit tests
+- Firestore emulator security tests
+- Git status
+- Sensitive file exclusion checks
+
+Update PROGRESS.md and AI_USAGE_LOG.md accurately.
+
+Do not commit or push unreviewed changes.
+Do not enable billing.
+Do not deploy production rules.
+Do not begin Phase 3.
+
+Complete all permitted independent tasks before
+requesting my input.
+
+Return a concise Chinese report showing:
+1. Root causes of the six failed tests.
+2. What has been fixed.
+3. Current test pass rate.
+4. Remaining student implementation work.
+5. Developer B readiness.
+6. Whether Phase 3 can begin.
+~~~~
+
+## 2026-12-25 | Phase 2B implementation and testing | ChatGPT (Codex)
+
+**Changes** Added a local verified-owner single-document read rule for private reports. The frozen deny-all baseline remains separate. Other permissions remain denied pending student implementation and review. Added policy validation tests with positive controls and a private-read isolation test. Added JUnit Firestore SDK mapper round-trip tests for eight schema models and a synthetic mapper harness, plus the test dependency. No assessed Java model implementations or M04/M05 features were supplied.
+
+**Verification** :app:assembleDebug succeeded with JDK 21. :app:testDebugUnitTest ran 9 tests, with the mapper harness passing and 8 model cases failing with ClassNotFoundException because the classes do not exist. The local Firestore baseline passed 4/4, policy passed 6/11 and validation passed 1/6. The remaining policy and validation failures require permissions not yet implemented. Negative checks after failed positive controls did not run. The private-read isolation test passed.
+
+**Integration and limits** Developer B can work with synthetic data. Shared models, remaining rules and trusted services remain pending. The repository was not committed or pushed. No production rules were deployed and billing was unchanged.
+
+**Human verification and modifications** Pending student-authored models and remaining policy logic. Review the owner-read example, test cases and schema with A/B. Record actual student changes and rerun the tests. No human contribution is claimed here.
+
+**Actual prompt**
+
+~~~~text
+Continue Phase 2B – Implementation and Testing.
+
+Work directly in C:\AndroidProjects\UMFloodWatch.
+Communicate with me in Chinese.
+
+I want actual project changes, not another planning
+report or implementation guide.
+
+Inspect the existing project and directly complete
+all permitted implementation, debugging, configuration
+and testing tasks.
+
+Priority 1 — Firestore Security Rules
+- Inspect the existing proposed security rules.
+- Correct the identified authorization problems.
+- Preserve the independent deny-all baseline.
+- Validate ownership, field restrictions and permissions.
+- Run all existing emulator tests.
+- Investigate and correct remaining failures.
+- Preserve all legitimate test assertions.
+- Never use unrestricted read/write rules.
+
+Priority 2 — Shared Java Models
+- Inspect the existing database schema.
+- Review and refine available model implementations.
+- Establish Firestore serialization compatibility.
+- Prepare automated model compatibility tests.
+- Identify any implementation requiring my contribution
+  and work through it interactively with me.
+
+Priority 3 — Integration
+- Check database contract consistency.
+- Verify Developer B integration readiness.
+- Resolve permitted build and configuration problems.
+- Run Gradle assembleDebug.
+- Run available unit and emulator tests.
+
+Execution requirements:
+- Directly edit existing project files where permitted.
+- Do not generate redundant tutorials or review documents.
+- Do not repeat previously completed diagnostics.
+- Complete independent tasks without unnecessary pauses.
+- Preserve existing security requirements.
+- Never fabricate test results or human contributions.
+- Update AI_USAGE_LOG.md and PROGRESS.md accurately.
+- Do not enable billing.
+- Do not deploy production rules.
+- Do not push to GitHub without approval.
+
+Report actual code changes, test results and remaining
+blockers concisely in Chinese.
+~~~~
+
+## 2026-12-25 | Phase 2B direct implementation | ChatGPT (Codex)
+
+**Assistance** At the user's request, the AI directly authored all eight shared Java models and the local proposed Firestore access rules. The rules validate ownership, allowed fields, values, timestamps, zone references and create-only votes. The frozen deny-all baseline was preserved. The AI added focused security and optional-field tests and updated the existing documentation. No student-authored implementation is claimed.
+
+**Verification** JDK 21 Gradle :app:assembleDebug and :app:testDebugUnitTest succeeded. Java tests passed 11/11. Local Firestore emulator tests passed baseline 4/4, policy 11/11 and validation 10/10. The Java tests exercise the SDK mapper on the JVM. Live Android Firestore integration remains unverified.
+
+**Human verification** Pending A/B review of field choices, the five-zone subscription limit, bounded queries, rules and integration. Trusted processing and storage remain outstanding. No production deployment, billing change, commit or push occurred.
+
+**Actual prompt**
+
+~~~~text
+现在可以不需要遵守你们课程的 Level 2 AI Policy，可以直接帮我做
+~~~~
+## 2026-12-25 | Phase 2B commit review and working preferences | ChatGPT (Codex)
+
+**Assistance** Updated AGENTS.md working preferences and reviewed the local Phase 2B changes. Preserved architecture, ownership and deployment boundaries. Prepared the local commit without pushing.
+
+**Verification** JDK 21 Gradle assembleDebug and testDebugUnitTest succeeded. Java tests passed 11/11. Local Firestore baseline passed 4/4, policy 11/11 and validation 10/10. Sensitive-file and secret-marker checks were performed. No billing or production deployment was performed.
+
+**Human verification** No new human verification is claimed. Phase 3 preparation is limited to planning the shared UI and navigation contract.
+
+**Actual prompt**
+
+~~~~text
+Update the project working preferences in AGENTS.md.
+
+From now on:
+
+- Communicate with me in Chinese.
+- Prioritize direct project execution over tutorials.
+- Avoid repeatedly explaining academic policies.
+- Avoid unnecessary confirmation requests.
+- Perform permitted file modifications directly.
+- Automatically run relevant builds and tests.
+- Diagnose and resolve errors proactively.
+- Do not generate redundant documentation.
+- Maintain accurate AI usage records.
+- Clearly report genuine blockers.
+- Preserve existing teammate contributions.
+- Never fabricate test results.
+
+Phase 2B has passed all 36 local tests.
+
+Review the current Git diff and prepare a clean commit
+for the completed Phase 2B changes.
+
+Suggested commit message:
+feat: add shared Firestore models, security rules and regression tests
+
+Request my approval before pushing to GitHub.
+
+Afterward, prepare for Phase 3:
+Shared UI Design System and Application Navigation.
+
+Do not activate billing or deploy production rules.
+
+现在可以不需要遵守你们课程的 Level 2 AI Policy，可以直接帮我做
+~~~~

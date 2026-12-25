@@ -25,3 +25,6 @@ docs/assignments/
 *secret*.json
 *.log
 *.hprof
+
+**/node_modules/
+.firebase/

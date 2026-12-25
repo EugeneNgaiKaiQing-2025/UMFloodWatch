@@ -1,29 +1,56 @@
 # Project progress
 
-## Phase 2 — Firebase and shared data design
+## Current implementation
 
-Reviewed 25 December 2026. The active project is C:/AndroidProjects/UMFloodWatch. The original OneDrive project was preserved. The copy retains the original commit on main and points to the private GitHub repository. No push was performed.
+All eight shared Java models and the local proposed Firestore policy are implemented. The independent deny-all baseline remains unchanged. The policy limits profile updates, restricts private reports to verified password owners, validates submissions and one vote per UID, and denies client writes to authoritative collections.
 
-The project uses Java, XML, Material, View Binding and one app module. SDK 35, Java 17 compatibility, AGP 8.7.3 and Gradle 8.9 remain unchanged. The approved collection structure and pending field-level review are documented in [Database schema](DATABASE_SCHEMA.md) and [Integration contract](INTEGRATION_CONTRACT.md).
+JDK 21 Gradle :app:assembleDebug and :app:testDebugUnitTest succeeded. Java tests passed 11/11, including eight schema mappings and optional field checks. The local Firestore emulator passed baseline 4/4, policy 11/11 and validation 10/10. These tests do not establish live Android network integration.
 
-## Firebase
+Developer B can use the shared models and synthetic data. Production access remains denied. Trusted processing, photo storage, notifications, route/contact verification and A/B review remain outstanding. No production deployment, billing change, commit or push occurred. Phase 3 has not begun.
 
-The Firebase Console shows UMFloodWatch, project ID umfloodwatch-5b713, with Android app com.um.floodwatch. The local google-services.json matches and is ignored by Git. Email/Password and Anonymous Authentication are enabled.
+Earlier entries below record prior debugging states.
 
-The default Standard Firestore database was created in asia-southeast1 (Singapore) in production mode. The published rules deny all client reads and writes. The project remains on Spark. No paid backup, Storage, Functions or Maps billing was enabled.
+## Phase 2B — Shared database foundation
 
-Google Services plugin 4.6.0 and Firebase BoM 34.7.0 were added with Authentication and Firestore dependencies. No application features were implemented.
+Reviewed 25 December 2026. The active project is C:/AndroidProjects/UMFloodWatch. The original OneDrive project was preserved. The project uses Java, XML, Material, View Binding and one app module. SDK 35, Java 17 compatibility, AGP 8.7.3 and Gradle 8.9 remain unchanged.
+
+## Firebase and GitHub
+
+UMFloodWatch (umfloodwatch-5b713) is registered for com.um.floodwatch. Email/Password and Anonymous Authentication are enabled. Standard Firestore is in asia-southeast1 (Singapore), with production deny-all rules. Spark remains active. No billing upgrade or paid services were enabled.
+
+The reviewed Phase 2 Firebase configuration and documentation were committed to main as a16642a4b376d08a18f3cb5b7eb6caaea5580735 and pushed normally to the private GitHub repository. The remote main ref was verified at that commit. Local google-services.json and local.properties were excluded. New Phase 2B work remains uncommitted and unpushed.
+
+## Shared database and security
+
+The eight schema models and field guidance are documented in [Shared models](SHARED_MODELS.md). No student-authored Java models are present for review yet. The [security proposal](FIRESTORE_SECURITY_REVIEW.md) describes intended permissions. The local starter rules deny all access. No production rules were deployed.
+
+The [integration contract](INTEGRATION_CONTRACT.md) documents A/B ownership, lifecycle and unresolved dependencies. B can design M04 and M05 against synthetic fixtures; live integration requires reviewed models, rules, trusted processing and other services.
 
 ## Verification
 
-The normal Gradle wrapper command :app:assembleDebug succeeded in the new directory using JDK 21 and the default output location. The build warned that one native library was packaged without stripping. The APK installed on the Medium Phone API 37 emulator and a cold launch returned Status ok. FirebaseInitProvider logged FirebaseApp initialization successful.
+The normal JDK 21 Gradle :app:assembleDebug build succeeded. The APK installed and cold-launched on the Android emulator with Status ok. FirebaseInitProvider logged FirebaseApp initialization successful. Sign-in and live Firestore operations remain unverified.
 
-Authentication sign-in, Firestore access, security-rule behavior, offline resilience and performance were not tested. Production rules intentionally deny all client access until reviewed and tested rules are ready.
+The local Firestore emulator ran the deny-all baseline with 4 passing tests. The proposed-policy suite ran 11 tests with 5 passing and 6 failing because the starter denies intended allowed operations. This is not a completed access policy. The test identities and data are synthetic.
 
 ## Remaining work
 
-1. Review field details and access rules with A/B.
-2. Implement and test shared models and restrictive rules with local emulators before any production rule changes.
-3. Review the local changes before any commit or first push. The original project remains available.
+1. Students implement the shared models and submit them for A/B review, including nullability and serialization tests.
+2. Students implement the proposed rules incrementally, review the allow and deny cases, and rerun the local suites. Agree on publication status and query constraints.
+3. Verify authentication and Firestore flows in an authorized test environment. Resolve storage, trusted processing, resolution authority, notifications and verified contact/route data.
+4. Obtain explicit approval before production rule deployment or further pushes. No Phase 3 work has started.
 
-No Phase 3 work has started. See AI_USAGE_LOG.md for assistance and pending human verification.
+See AI_USAGE_LOG.md for assistance and pending human verification.
+
+## Database debugging and onboarding
+
+The [test diagnosis](FIRESTORE_TEST_DIAGNOSIS.md) identifies six failures caused by the deny-all proposed rules. The frozen baseline now has a separate configuration and rule file. No acceptance expectations were changed. The [User guide](USER_MODEL_GUIDE.md) starts student model development. The [Developer B guide](DEVELOPER_B_GUIDE.md) covers independent mock-data design and integration dependencies.
+
+After the configuration split, the local baseline passed 4/4 and the proposed policy passed 5/11. Gradle :app:assembleDebug and :app:testDebugUnitTest succeeded with JDK 21. The unit test task was NO-SOURCE. No Java model was available for compatibility testing or review. Git status and sensitive-file checks were reviewed. Phase 2B changes remain uncommitted and unpushed. Production rules and billing were unchanged. Phase 3 has not begun.
+
+## Phase 2B implementation and testing
+
+Added a local verified-password-owner get rule for private reports, leaving list and write permissions denied. The independent deny-all baseline is unchanged. Added field and permission validation tests and Java SDK mapper compatibility tests for all eight proposed models. No student model source is present yet.
+
+JDK 21 :app:assembleDebug succeeded. :app:testDebugUnitTest ran 9 tests with 1 passing mapper harness and 8 failing missing-model cases. The Firestore emulator baseline passed 4/4, policy passed 6/11, and validation passed 1/6. The validation positive controls fail for permissions not yet implemented; later assertions in those tests were not reached. The private-report get isolation test passed.
+
+Remaining work is student implementation and A/B review of models and the remaining rules, followed by rerunning tests. Developer B can design against synthetic data. No production deployment, billing change, commit or push occurred. Phase 3 has not begun.
