@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">UM FloodWatch</string>
+    <string name="prototype_notice">Development build · No live flood data</string>
+</resources>
