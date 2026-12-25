@@ -42,3 +42,11 @@ The collection contract, Java models and local proposed security policy are avai
 Report submission starts with a preallocated report ID and an authorized private photo upload. After upload succeeds, A creates an ACTIVE, PENDING report with null AI fields. B validates the photo and processes it idempotently. A trusted publisher creates a minimal public projection after review. A CLEARED vote is feedback and cannot resolve the incident.
 
 Unresolved dependencies include photo storage and upload authorization, the trusted processing and publication service, the human resolution authority, notification delivery and device token handling, and verified route and contact data. The local policy uses PUBLISHED for public projections, requires a limit of 1–100 on private and public report lists, and permits up to five unique existing zone subscriptions. Confirm these choices and navigation arguments with A/B before integrating. A/B review remains pending.
+
+## Phase 3 · Shared UI and navigation
+
+MainActivity hosts Map, Reports, Report Incident, Alerts and Profile Fragments in a single container. WorkspaceDestination owns the item IDs and factory mapping. FragmentManager retains destinations and restores selection; Back returns to Map from another top-level destination. The preview action buttons only navigate between destinations.
+
+Shared Material 3 resources provide day/night colours, typography, spacing, responsive cards and a SafetyStatusBadge. The badge defaults to Unknown. Callers must validate source freshness and authority before choosing another status. Preview artwork is decorative and contains no live campus data.
+
+Pass reportId and zoneId for future child destinations. Agree on argument keys, child back-stack behavior and ownership before adding detail flows. A owns shared UI and M01–M03; B owns M04 advisory and M05 alerts/navigation content. The separate AlertsFragment is a placeholder for B. No Firebase business logic is included in the preview.

@@ -1,0 +1,20 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:background="@color/ui_surface">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:minHeight="@dimen/header_min_height" android:gravity="center_vertical"
+        android:paddingStart="@dimen/page_horizontal" android:paddingEnd="@dimen/page_horizontal"
+        android:paddingTop="8dp" android:paddingBottom="8dp">
+        <ImageView android:layout_width="42dp" android:layout_height="42dp"
+            android:background="@drawable/brand_mark_background" android:src="@drawable/ic_brand"
+            android:padding="6dp" android:importantForAccessibility="no" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/app_name" android:textAppearance="@style/TextAppearance.UM.Title" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/brand_subtitle" android:textAppearance="@style/TextAppearance.UM.Body" />
+        </LinearLayout>
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/ui_outline" />
+</LinearLayout>

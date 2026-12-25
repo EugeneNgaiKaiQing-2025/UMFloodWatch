@@ -1395,3 +1395,116 @@ Do not activate billing or deploy production rules.
 
 现在可以不需要遵守你们课程的 Level 2 AI Policy，可以直接帮我做
 ~~~~
+
+**Phase 3 preparation** Added the proposed UI and navigation contract to the existing integration document and recorded the preparation in progress. No Phase 3 code was implemented. These preparation edits remain uncommitted for review.
+## 2026-12-25 | Phase 3 shared UI and navigation | ChatGPT (Codex)
+
+**Assistance** Pushed only approved commit a197424 to main without force and verified the remote hash a1974242c342d5ebfcd227be6012fd88263db33d. Implemented Material 3 day/night resources, responsive workspace layouts, a safety status badge, launcher icon and five Fragment destinations hosted by MainActivity with BottomNavigationView. Added a repeatable adb navigation test script. No Firebase business logic or M01–M05 features were implemented.
+
+**Verification** JDK 21 Gradle assembleDebug, testDebugUnitTest and lintDebug succeeded. Java tests passed 11/11. Firestore emulator baseline 4/4, policy 11/11 and validation 10/10 passed. Lint reported 0 errors and 17 warnings. API 37 emulator navigation passed at 1080x2400, 840x1680 and 1680x2520, including selection restoration and back-to-map. No fatal app exception was observed. The original emulator size was restored.
+
+**Outstanding** A/B review of shared navigation and future child flows remains pending. Live business integration was excluded. Phase 3 changes remain uncommitted. No production rules were deployed, billing enabled or Phase 4 work started.
+
+**Actual prompt and approval**
+
+~~~~text
+Approved. Push commit a197424 to the GitHub main branch.
+
+Verify that the remote commit matches the local commit.
+Do not force push or include uncommitted Phase 3 changes.
+
+After successfully pushing, proceed to Phase 3:
+Shared UI Design System & Application Navigation.
+
+Use the following design specifications:
+
+- Java + XML
+- Material Design 3
+- View Binding
+- Single MainActivity with Fragments
+- BottomNavigationView
+- Consistent typography, spacing and reusable components
+- Modern, clean and professional visual appearance
+- Accessible layouts and colour contrast
+- Support different Android screen sizes
+
+Colour palette:
+- Primary: #1565C0
+- Secondary: #00897B
+- Background: #F5F7FA
+- Safe: #2E7D32
+- Caution: #EF6C00
+- Unsafe: #C62828
+- Unknown: #757575
+
+Bottom navigation:
+1. Map
+2. Reports
+3. Report Incident (+)
+4. Alerts
+5. Profile
+
+Establish the shared navigation foundation and reusable
+UI resources.
+
+Keep M04 and M05 separate for Developer B.
+
+Do not implement Firebase business logic or actual
+M01–M05 functionality during Phase 3.
+
+Run Gradle build and emulator navigation tests.
+Check for layout clipping, navigation issues and crashes.
+
+Preserve all Phase 2B functionality and regression tests.
+
+Update PROJECT_CONTEXT.md, PROGRESS.md and AI_USAGE_LOG.md.
+
+Do not activate billing or deploy production rules.
+Do not proceed to Phase 4 automatically.
+
+Communicate in Chinese.
+
+User confirmation: 是
+~~~~
+
+## 2026-12-25 | Phase 3 lint review and synchronization | ChatGPT (Codex)
+
+**Assistance** Reviewed the 17 initial lint warnings. Added backup exclusions and a monochrome launcher icon, removed redundant backgrounds and an unused dimension, and used the status palette in the badge. Five dependency advisories remain pinned to the existing versions. One root layout warning remains for View Binding and tablet layout compatibility, and two surface overdraw warnings remain intentional.
+
+**Files affected** Android manifest, launcher and backup resources, shared UI layouts and badge, project context and progress records. Reviewed the staged changes and excluded local configuration and credentials from the intended commit.
+
+**Verification** JDK 21 assembleDebug, testDebugUnitTest and lintDebug succeeded. Java tests 11/11, Firestore emulator baseline 4/4, policy 11/11 and validation 10/10 passed. Lint reported 0 errors and 8 warnings. Emulator navigation and back-to-map passed at 1080x2400, 840x1680 and 1680x2520; Map-to-Reports passed and no fatal exceptions were observed. The original screen size was restored.
+
+**Human verification** No additional human verification was recorded. Shared navigation review with the team remains pending. No production rules were deployed, billing enabled or Phase 4 work started.
+
+**Actual prompt**
+
+~~~~text
+Review the completed Phase 3 implementation.
+
+1. Review all 17 Android Lint warnings.
+2. Fix relevant warnings without unnecessary changes.
+3. Verify the Gradle build and existing regression tests.
+4. Review Git diff and sensitive file exclusions.
+5. Commit the completed Phase 3 changes.
+
+Commit message:
+feat: implement Material 3 design system and shared app navigation
+
+I authorize you to push the reviewed Phase 3 commit
+to the existing private GitHub repository on main.
+
+Verify the remote commit matches the local commit.
+
+After successful push, create and switch to my
+development branch:
+
+feature/modules-1-2-3
+
+Do not force push.
+Do not deploy Firebase production rules.
+Do not enable billing.
+Do not begin Phase 4 yet.
+
+Communicate in Chinese.
+~~~~

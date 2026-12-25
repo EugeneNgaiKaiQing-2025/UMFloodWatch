@@ -1,0 +1,11 @@
+<resources>
+    <dimen name="space_xs">4dp</dimen>
+    <dimen name="space_sm">8dp</dimen>
+    <dimen name="space_md">16dp</dimen>
+    <dimen name="space_lg">24dp</dimen>
+
+    <dimen name="page_horizontal">20dp</dimen>
+    <dimen name="page_max_width">720dp</dimen>
+    <dimen name="artwork_height">120dp</dimen>
+    <dimen name="header_min_height">68dp</dimen>
+</resources>

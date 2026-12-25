@@ -1,5 +1,11 @@
 # UM FloodWatch
 
+## Current phase · Shared UI and navigation
+
+Phase 2B commit a197424 was pushed to GitHub main and verified against the remote hash. Phase 3 provides the shared UI and navigation foundation. The app now uses Material 3 day/night resources, View Binding, a single MainActivity and five Fragment destinations. Bottom navigation exposes Map, Reports, Report Incident, Alerts and Profile. The incident label shortens to Incident on narrow screens and retains the full accessibility label.
+
+The current destinations are UI previews. No M01–M05 business logic, Firebase writes or production rule deployment were added. M04 advisory and M05 alerts/navigation remain Developer B's responsibility. See [Integration contract](INTEGRATION_CONTRACT.md) for the shared navigation boundary.
+
 ## Purpose
 
 WIA2007 Mobile Application Development, UM, 2026/2027 Semester 1. The team proposes a campus flash-flood information app for students, staff and visitors. Its primary target is SDG 13.1, with 13.3 supporting awareness and early warning. Validate the problem with real UM stakeholders and retain evidence. Planning examples and suggested locations are not verified incident records.

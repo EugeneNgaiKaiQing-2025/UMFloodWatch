@@ -25,5 +25,7 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
     implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.fragment:fragment:1.6.2")
+    implementation("androidx.core:core:1.13.0")
     implementation("com.google.android.material:material:1.12.0")
 }

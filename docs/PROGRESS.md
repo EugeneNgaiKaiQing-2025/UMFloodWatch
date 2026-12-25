@@ -1,5 +1,19 @@
 # Project progress
 
+## Phase 3 · Shared UI and navigation
+
+Implemented the Material 3 day/night theme, palette, typography, spacing, brand and launcher icons, responsive workspace cards and a text-and-colour safety badge. The preview defaults to Unknown with no live safety data.
+
+MainActivity hosts five separate Fragments with BottomNavigationView. Selection and Fragment state are restored on configuration changes. Back returns from a top-level destination to Map. M04/M05 business features and Firebase business logic remain unimplemented as requested.
+
+JDK 21 Gradle assembleDebug, testDebugUnitTest and lintDebug succeeded. Java tests passed 11/11. Firestore emulator regression tests passed baseline 4/4, policy 11/11 and validation 10/10. Lint review reduced 17 warnings to 8 with 0 errors. Five dependency version advisories remain on the existing pinned versions. One root FrameLayout supports View Binding and the tablet layout, and two surface backgrounds are intentional. Backup exclusions and a themed launcher icon were added. Redundant backgrounds and unused resources were removed.
+
+On the API 37 emulator, all five destinations and back-to-map were checked at 1080x2400, 840x1680 and 1680x2520. Selection survived size changes, navigation labels were exposed to accessibility, and the Map-to-Reports action passed. The emulator size was restored. No fatal app exception was observed.
+
+Phase 3 implementation and local verification are complete. No billing, production deployment or Phase 4 work was started. A/B review of shared navigation and future module integration remains pending.
+
+Earlier entries record prior Phase 2B work.
+
 ## Current implementation
 
 All eight shared Java models and the local proposed Firestore policy are implemented. The independent deny-all baseline remains unchanged. The policy limits profile updates, restricts private reports to verified password owners, validates submissions and one vote per UID, and denies client writes to authoritative collections.
@@ -54,3 +68,7 @@ Added a local verified-password-owner get rule for private reports, leaving list
 JDK 21 :app:assembleDebug succeeded. :app:testDebugUnitTest ran 9 tests with 1 passing mapper harness and 8 failing missing-model cases. The Firestore emulator baseline passed 4/4, policy passed 6/11, and validation passed 1/6. The validation positive controls fail for permissions not yet implemented; later assertions in those tests were not reached. The private-report get isolation test passed.
 
 Remaining work is student implementation and A/B review of models and the remaining rules, followed by rerunning tests. Developer B can design against synthetic data. No production deployment, billing change, commit or push occurred. Phase 3 has not begun.
+
+## Phase 3 preparation
+
+The existing integration contract now records the proposed shared Material UI and navigation boundaries. Review the destinations, argument keys, guest access and back behavior with A/B before implementation. Phase 3 code has not started.

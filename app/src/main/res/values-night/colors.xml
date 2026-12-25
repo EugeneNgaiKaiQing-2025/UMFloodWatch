@@ -1,0 +1,25 @@
+<resources>
+    <color name="ui_primary">#90CAF9</color>
+    <color name="ui_secondary">#80CBC4</color>
+    <color name="ui_background">#111820</color>
+    <color name="ui_surface">#19232D</color>
+    <color name="ui_surface_alt">#22303D</color>
+    <color name="ui_text">#E4EDF7</color>
+    <color name="ui_muted">#B0C1D3</color>
+    <color name="ui_outline">#364758</color>
+    <color name="ui_primary_container">#21476E</color>
+    <color name="ui_on_primary_container">#D8E8FF</color>
+    <color name="ui_on_primary">#00325E</color>
+    <color name="ui_on_secondary">#003731</color>
+    <color name="ui_safe">#81C784</color>
+    <color name="ui_caution">#FFB74D</color>
+    <color name="ui_unsafe">#EF9A9A</color>
+    <color name="ui_unknown">#BDBDBD</color>
+    <color name="art_base">#263C4B</color>
+    <color name="art_block">#355568</color>
+    <color name="art_park">#285547</color>
+    <color name="art_road">#405B6D</color>
+    <color name="art_line">#4B687A</color>
+    <color name="art_accent">#90CAF9</color>
+    <color name="art_accent_soft">#345F83</color>
+</resources>

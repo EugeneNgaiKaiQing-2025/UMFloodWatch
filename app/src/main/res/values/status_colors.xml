@@ -1,0 +1,6 @@
+<resources>
+    <color name="status_safe_bg">#E4F2E6</color><color name="status_safe_text">#1B5E20</color>
+    <color name="status_caution_bg">#FFF0DE</color><color name="status_caution_text">#873B00</color>
+    <color name="status_unsafe_bg">#FCE8E6</color><color name="status_unsafe_text">#9B1C1C</color>
+    <color name="status_unknown_bg">#E7EBEF</color><color name="status_unknown_text">#455A64</color>
+</resources>

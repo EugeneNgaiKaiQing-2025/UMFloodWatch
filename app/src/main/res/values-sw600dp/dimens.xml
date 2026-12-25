@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="page_horizontal">40dp</dimen>
+    <dimen name="artwork_height">210dp</dimen>
+</resources>

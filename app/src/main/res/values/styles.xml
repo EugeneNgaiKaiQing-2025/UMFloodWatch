@@ -1,0 +1,22 @@
+<resources>
+    <style name="TextAppearance.UM.Heading" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textColor">@color/ui_text</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.UM.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textColor">@color/ui_text</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="TextAppearance.UM.Body" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:textColor">@color/ui_muted</item>
+    </style>
+    <style name="TextAppearance.UM.Eyebrow" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textColor">@color/ui_primary</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">0.12</item>
+    </style>
+    <style name="TextAppearance.UM.Nav" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+</resources>

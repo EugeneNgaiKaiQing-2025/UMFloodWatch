@@ -1,8 +1,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:gravity="center" android:padding="24dp">
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:text="@string/app_name" android:textStyle="bold" android:textSize="28sp" />
-    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:gravity="center" android:text="@string/prototype_notice" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+    <include layout="@layout/view_app_header" android:id="@+id/app_header" />
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/workspace_container" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" />
+    <include layout="@layout/navigation_bar" android:id="@+id/navigation_bar" />
 </LinearLayout>

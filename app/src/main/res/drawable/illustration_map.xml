@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="180dp" android:height="82dp" android:viewportWidth="360" android:viewportHeight="164">
+    <path android:fillColor="@color/art_base" android:pathData="M0,0 H360 V164 H0 Z" />
+    <path android:fillColor="@color/art_block" android:pathData="M0,0 H87 L68,45 L0,57 Z M103,0 H188 L172,39 L84,48 Z M207,0 H291 L267,43 L187,38 Z M307,0 H360 V57 L280,46 Z M0,78 L64,64 L44,124 L0,132 Z M81,62 L165,54 L143,111 L59,128 Z M184,55 L263,59 L239,113 L157,109 Z M279,65 L360,76 V124 L255,115 Z M0,149 L39,142 L30,164 H0 Z M57,145 L135,130 L122,164 H49 Z M153,128 L232,132 L220,164 H140 Z M249,134 L360,142 V164 H237 Z" />
+    <path android:fillColor="@color/art_park" android:pathData="M108,3 L180,3 L165,35 L91,43 Z M190,62 L252,65 L233,106 L163,104 Z M281,74 L348,83 L348,116 L261,109 Z" />
+    <path android:fillColor="@color/art_base" android:pathData="M199,72 L238,74 L228,94 L189,92 Z M113,10 L166,9 L157,25 L105,32 Z" />
+    <path android:fillColor="@color/art_road" android:pathData="M-10,61 L74,45 L179,37 L269,46 L370,62 L370,75 L267,59 L180,51 L78,60 L-10,77 Z M91,-10 L106,-10 L48,174 L32,174 Z M194,-10 L210,-10 L141,174 L124,174 Z M295,-10 L311,-10 L233,174 L218,174 Z M-10,137 L46,126 L146,109 L241,115 L370,129 L370,144 L240,129 L150,124 L51,141 L-10,153 Z" />
+    <path android:strokeColor="@color/art_line" android:strokeWidth="1" android:fillColor="@android:color/transparent" android:pathData="M0,62 L77,47 L179,39 L269,48 L360,63 M0,149 L48,138 L148,121 L240,127 L360,140 M93,0 L40,164 M197,0 L132,164 M298,0 L226,164" />
+    <path android:strokeColor="@color/art_accent_soft" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M44,133 L145,116 L239,122 L273,53" />
+    <path android:strokeColor="@color/art_accent" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="@android:color/transparent" android:pathData="M44,133 L145,116 L239,122 L273,53" />
+    <path android:fillColor="@color/art_accent" android:pathData="M273,34 C264,34 257,41 257,50 C257,61 273,73 273,73 C273,73 289,61 289,50 C289,41 282,34 273,34 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M273,44 A6,6 0,1 0,273 56 A6,6 0,1 0,273 44 Z M44,127 A6,6 0,1 0,44 139 A6,6 0,1 0,44 127 Z" />
+</vector>
