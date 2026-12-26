@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="@dimen/space_lg" android:focusableInTouchMode="true">
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/name_layout"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/account_name">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/name"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPersonName" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <Spinner android:id="@+id/role" android:layout_width="match_parent"
+            android:layout_height="48dp" android:contentDescription="@string/account_role" />
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/email_layout"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/account_email">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/email"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textEmailAddress" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/password_layout"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/account_password"
+            app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/password"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" />
+        </com.google.android.material.textfield.TextInputLayout>
+        <com.google.android.material.textfield.TextInputLayout android:id="@+id/confirm_layout"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/account_confirm"
+            app:endIconMode="password_toggle">
+            <com.google.android.material.textfield.TextInputEditText android:id="@+id/confirm"
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="textPassword" />
+        </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+</ScrollView>

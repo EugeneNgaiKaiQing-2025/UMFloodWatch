@@ -29,7 +29,7 @@ Test serialization, null fields, time handling, role spoofing, access isolation,
 
 ## Phase 2B readiness review
 
-The collection contract, Java models and local proposed security policy are available for independent M04 and M05 design against synthetic fixtures. A/B review remains pending. Production rules remain deny-all. No M04 or M05 code is included.
+The collection contract, Java models and tested security policy are available for independent M04 and M05 design against synthetic fixtures. A/B review remains pending. The reviewed rules are deployed to production project umfloodwatch-5b713. No M04 or M05 code is included.
 
 | Consumer | Reads or writes | Boundary |
 | --- | --- | --- |

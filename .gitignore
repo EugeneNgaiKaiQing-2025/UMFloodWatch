@@ -28,3 +28,8 @@ docs/assignments/
 
 **/node_modules/
 .firebase/
+
+# Local production-rules snapshots must stay outside version control
+firebase-rules-backups/
+tools/firestore-tests/firebase.rules-deploy.json
+tools/firestore-tests/firebase.rules-rollback.json

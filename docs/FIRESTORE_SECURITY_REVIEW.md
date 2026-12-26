@@ -2,7 +2,7 @@
 
 ## Status
 
-The local proposed rules implement the access matrix below for A/B review. The separate baseline and production posture deny all access. No rules were deployed.
+The tested proposed rules implement the access matrix below. They were deployed to production project umfloodwatch-5b713 after the 25 emulator tests passed. The independent deny-all baseline remains unchanged. Deployment and rollback verification are recorded in [PROGRESS.md](PROGRESS.md).
 
 ## Access matrix
 

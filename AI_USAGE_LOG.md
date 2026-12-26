@@ -1508,3 +1508,177 @@ Do not begin Phase 4 yet.
 
 Communicate in Chinese.
 ~~~~
+
+## 2026-12-25 | Phase 4 M01 | ChatGPT (Codex)
+
+**Assistance** Reworked the initial ProfileFragment into XML/View Binding, ProfileViewModel and AccountRepository. Added opt-in debug emulator routing, local emulator configuration and an SDK integration test. Fixed JDK selection for the current commands, resource linking and compilation errors. No global JDK settings changed.
+
+**Verification** JDK 21 / Gradle 8.9 build, Java unit tests (11/11) and lint (0 errors, 8 warnings) succeeded. Firestore baseline 4/4, policy 11/11 and validation 10/10 passed using JDK 25 for Firebase CLI. Local M01 SDK integration passed 1/1. Android emulator verified guest, registration, session restart, login/logout, commute update and subscription save. Reset and email verification were verified through the SDK emulator test. Full Android error-path and offline tests remain outstanding.
+
+**Human verification** Pending. No production deployment, billing change, commit or push occurred.
+
+**Actual prompt**
+
+~~~~text
+Continue Phase 4. Fix the JDK compatibility issue
+and complete the remaining verification.
+
+Phase 2B and Phase 3 previously built successfully
+using JDK 21 and Gradle 8.9.
+
+1. Locate the previously working JDK 21 installation,
+   including Android Studio's bundled JBR.
+2. Configure the current terminal session to use
+   a compatible JDK 21 through JAVA_HOME and PATH.
+3. Verify using:
+   java -version
+   .\gradlew.bat --version
+4. Stop incompatible Gradle daemons if necessary.
+5. Run:
+   .\gradlew.bat :app:assembleDebug
+
+Do not upgrade Gradle, AGP or unrelated dependencies.
+Do not uninstall JDK 25.
+Do not modify global environment variables unnecessarily.
+
+After resolving the build issue, continue Phase 4
+without stopping at the environment diagnosis.
+
+Review the existing ProfileFragment.java changes.
+
+Check whether authentication, profile management,
+Firestore access and UI logic are excessively
+concentrated in ProfileFragment.java.
+
+Maintain the agreed simplified MVVM architecture,
+Java, XML layouts, Material Design and View Binding.
+
+Review and refine the existing implementation.
+
+Verify:
+- Registration and login
+- Anonymous guest access
+- Logout and session persistence
+- Password reset
+- Email verification
+- Profile creation and updates
+- Commute preferences
+- Campus zone subscriptions
+- Registration failure recovery
+- Guest permission restrictions
+- Firebase Emulator integration
+
+Run all existing 36 regression tests and relevant
+Phase 4 tests.
+
+Launch the application in the Android emulator
+and verify the actual user interface and navigation.
+
+Fix any compilation errors and runtime exceptions
+discovered during verification.
+
+Update PROGRESS.md and AI_USAGE_LOG.md accurately.
+
+Do not modify production Firestore rules.
+Do not enable billing.
+Do not commit or push yet.
+Do not proceed to Phase 5.
+
+Return actual build results, test results,
+modified files and remaining issues in Chinese.
+~~~~
+## 2026-12-25 | Phase 4 profile permission diagnosis | ChatGPT (Codex)
+
+**Assistance** Confirmed the installed Debug configuration targets project umfloodwatch-5b713 and has the local-emulator switch off. Traced profile reads to users/{current UID}. Compared the production deny-all status with the tested proposed rules. Added safe permission and connectivity messages, awaited forced ID-token refresh after FirebaseUser.reload, and preserved production rules.
+
+**Verification** JDK 21 Gradle build and 11/11 unit tests passed. Firestore baseline 4/4, policy 11/11, validation 10/10 and local M01 integration 1/1 passed. Reinstalled and inspected the actual Android Emulator Profile page. It displayed a friendly rules-blocked message, retained the authenticated session and did not crash. No production write or deployment was attempted.
+
+**Actual prompt**
+
+~~~~text
+I manually tested Phase 4 on the Android emulator.
+
+Firebase Authentication login succeeded, but the
+Profile screen displays:
+
+Email not verified
+PERMISSION_DENIED: Missing or insufficient permissions.
+
+Please directly investigate and resolve this issue.
+
+1. Confirm whether the current Android Studio Debug
+   APK connects to production Firebase or Firebase Emulator.
+2. Inspect the actual Firebase project configuration.
+3. Check the Firestore operations responsible for
+   profile creation and profile loading.
+4. Determine whether the failure is caused by:
+   - Production deny-all rules
+   - Email verification requirements
+   - Missing users/{uid} document
+   - Schema validation mismatch
+   - Incorrect authentication state
+   - Incorrect document path
+5. Verify that email verification refreshes the Firebase
+   user and authentication token correctly.
+6. Ensure existing authenticated users whose profile
+   creation previously failed can recover safely without
+   creating another account.
+7. Review the previously tested Phase 2B security rules
+   for production deployment readiness.
+8. If production rules deployment is necessary, show me
+   the proposed rules, target Firebase project and
+   security implications before requesting approval.
+9. Improve the error interface so users see meaningful
+   messages instead of raw Firebase exception messages.
+10. Run regression tests and verify the actual Profile
+    screen on the Android emulator.
+
+Never use unrestricted allow read, write: if true.
+Do not enable billing.
+Do not deploy production rules without my approval.
+
+Communicate in Chinese.
+~~~~
+## 2026-12-25 | Conditional rules deployment preflight | ChatGPT (Codex)
+
+**Assistance** Verified the installed app targets production project umfloodwatch-5b713, reviewed the complete tested rules for role escalation and broad reads, re-ran security suites and prepared local login flow. Updated Profile permission errors to avoid raw SDK messages. Email verification reload now awaits forced ID-token refresh before refreshing profile state.
+
+**Testing** Gradle build succeeded. Firestore baseline 4/4, policy 11/11, validation 10/10 and M01 integration 1/1 passed. Installed production-config Debug APK on Android Emulator. The existing session reproduced the permission denial and UI displayed the friendly rules-blocked message with no crash.
+
+**Blocker and safety** Chrome Google authorization completed, but the CLI code exchange remains incomplete. firebase login:list reported no authorized accounts. Therefore no current rules backup, live project/account verification, production deployment or post-deployment account/profile verification occurred. Production rules were not modified. Billing unchanged. Deployment remains conditional on completing CLI login and passing the remaining preflight checks.
+
+**Actual prompt**
+
+~~~~text
+I conditionally approve deployment of the tested Firestore Security Rules to Firebase project umfloodwatch-5b713, sourced from tools/firestore-tests/firestore.proposed.rules. Before deployment, guide CLI login, verify account and project, back up production rules, review the full policy, confirm deployed rules match the tested source, rerun all 25 Firestore security tests and prepare rollback. Deploy only Firestore rules if checks pass. Do not deploy other resources, enable billing, delete data, commit, push or begin Phase 5. After deployment verify the app account/profile and access controls. Communicate in Chinese.
+~~~~
+
+## 2026-12-25 | Firestore rules deployment and production check | ChatGPT (Codex)
+
+**Deployment** After user conditional approval and preflight, verified CLI account the authorized Google account and target project umfloodwatch-5b713. Backed up the deny-all release dfd945a9-e61a-46f5-bd98-96f94e45b8f7 before deploying. Deployed only Firestore rules. Active release a928af94-5be1-4c57-9e22-3f46d3de55ed was fetched and normalized source content compared identical to tools/firestore-tests/firestore.proposed.rules.
+
+**Verification** All 25 Firestore security emulator tests passed before deployment. Unauthenticated production document probe returned HTTP 403. Existing signed-in Android session could read its own profile path; UI presented Complete profile, indicating the document is absent, not a rules denial. Opened recovery form but did not submit it because name and role are required. No production profile data was changed. Production profile creation/edit, commute and subscriptions remain pending user-provided profile details. Rollback config and pre-deployment deny-all snapshot are preserved. Billing unchanged.
+
+## 2026-12-25 | Existing account profile recovery | ChatGPT (Codex)
+
+**Assistance** Used the existing authenticated Android Emulator session. After confirming users/{uid} was missing, completed the app recovery form with the name and Student role the user supplied. Saved the profile to the existing UID, then saved the unchanged profile name and unchanged Walking mode to exercise permitted updates. Queried the campus zone picker read-only.
+
+**Verification** The app loaded the newly created profile, email verification state and preferences without permission errors. A name update and commute mode write/readback succeeded. No campus_zones records were returned, so no subscription data existed and none was altered. An unauthenticated production probe returned HTTP 403. Emulator security suites had passed 25/25 before deployment. No crash observed. The account remains email-unverified; no verification link was completed in production.
+
+**User-supplied profile values** The user explicitly provided full name and Student role for the existing account recovery form. Password or other credentials were not entered.
+
+## 2026-12-26 | Phase 4 release review | ChatGPT (Codex)
+
+**Assistance** Reviewed the Phase 4 diff, removed the CLI account email from project documentation, excluded local production-rule snapshots through `.gitignore`, and corrected stale production status in the onboarding, integration and security-review documents. The deployed rules source was not changed. The local production backup and temporary deploy/rollback configs are excluded from the release commit.
+
+**Verification** JDK 21 / Gradle 8.9 `:app:assembleDebug` succeeded. Android unit tests passed 11/11. Firestore emulator baseline, policy and validation suites passed 4/4, 11/11 and 10/10. M01 Auth/Firestore integration passed 1/1 with synthetic emulator data. `git diff --check` passed. No production auth credentials or account email are in the release files.
+
+**Pending** Production email verification completion and production campus subscription testing remain pending. The production `campus_zones` collection currently has no records. Billing remains unchanged.
+
+**Git state at review time** The local branch is `feature/modules-1-2-3`, based on the same commit as remote `main`. The remote did not yet have a branch with this name. The user authorized a non-force push to the named branch. No merge to `main` is authorized.
+
+**Actual prompt**
+
+~~~~text
+Finalize Phase 4. I authorize you to commit and push the completed Phase 4 changes to feature/modules-1-2-3 with commit message `feat: implement authentication, campus profile and user preferences`. Review all changes, exclude credentials, local configuration, local production rules backups, personal account information and real authentication data. Preserve tested Firestore rules, verify the remote commit, do not merge to main, force push or enable billing, document pending email verification and campus subscription tests, and inspect Phase 5 technical feasibility without implementing Phase 5. Communicate in Chinese.
+~~~~

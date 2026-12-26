@@ -13,7 +13,16 @@ android {
         versionCode = 1
         versionName = "0.1"
     }
-    buildFeatures { viewBinding = true }
+    buildFeatures { viewBinding = true; buildConfig = true }
+    buildTypes {
+        getByName("debug") {
+            val localEmulators = providers.gradleProperty("localFirebaseEmulators").orNull == "true"
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", localEmulators.toString())
+        }
+        getByName("release") {
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

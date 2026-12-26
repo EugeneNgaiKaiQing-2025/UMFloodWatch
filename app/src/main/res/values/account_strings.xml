@@ -1,0 +1,16 @@
+<resources>
+    <string name="account_register">Create account</string>
+    <string name="account_login">Sign in</string>
+    <string name="account_guest">Continue as guest</string>
+    <string name="account_verify">Send verification email</string>
+    <string name="account_edit">Edit name</string>
+    <string name="account_commute">Commute preference</string>
+    <string name="account_zones">Campus zone subscriptions</string>
+    <string name="account_retry">Refresh profile</string>
+    <string name="account_logout">Sign out</string>
+    <string name="account_name">Full name</string>
+    <string name="account_role">User type</string>
+    <string name="account_email">Email address</string>
+    <string name="account_password">Password</string>
+    <string name="account_confirm">Confirm password</string>
+</resources>

@@ -1,10 +1,12 @@
 # UM FloodWatch
 
-## Current phase · Shared UI and navigation
+## Current phase · M01 authentication and profile
+
+M01 implements Firebase Authentication and profile preferences through a Java ViewModel and repository. Local emulator testing is opt-in. The tested Phase 2B Firestore rules are deployed to umfloodwatch-5b713; only Firestore Rules were deployed. See [M01 verification](PHASE4_M01_VERIFICATION.md).
 
 Phase 2B commit a197424 was pushed to GitHub main and verified against the remote hash. Phase 3 provides the shared UI and navigation foundation. The app now uses Material 3 day/night resources, View Binding, a single MainActivity and five Fragment destinations. Bottom navigation exposes Map, Reports, Report Incident, Alerts and Profile. The incident label shortens to Incident on narrow screens and retains the full accessibility label.
 
-The current destinations are UI previews. No M01–M05 business logic, Firebase writes or production rule deployment were added. M04 advisory and M05 alerts/navigation remain Developer B's responsibility. See [Integration contract](INTEGRATION_CONTRACT.md) for the shared navigation boundary.
+At Phase 3, the destinations were UI previews. M01 authentication and profile have since been implemented. M02–M05 remain outside this phase. M04 advisory and M05 alerts/navigation remain Developer B's responsibility. See [Integration contract](INTEGRATION_CONTRACT.md) for the shared navigation boundary.
 
 ## Purpose
 
@@ -36,7 +38,7 @@ The supplied course brief, SDG appendix, AI declaration form and project plannin
 
 The collection structure in the [Phase 2 review](PHASE2_REVIEW.md), including public_reports, is approved for design and validation. The [database schema](DATABASE_SCHEMA.md) and [integration contract](INTEGRATION_CONTRACT.md) record field proposals and review items. Keep AI assessment separate from incident resolution. Missing, stale, demo or AI-only data must never be shown as confirmed safe. Verify contacts and coordinates before use.
 
-The private GitHub repository was created during Phase 2. The reviewed Firebase configuration and documentation were pushed to main in a16642a. Subsequent changes require review and authorization. Firebase project umfloodwatch-5b713 is registered for com.um.floodwatch. Email/Password and Anonymous Authentication are enabled. Standard Firestore is in asia-southeast1 with production deny-all rules. The project remains on Spark. No paid services or Storage provisioning are authorized.
+The private GitHub repository was created during Phase 2. The reviewed Firebase configuration and documentation were pushed to main in a16642a. Subsequent changes require review and authorization. Firebase project umfloodwatch-5b713 is registered for com.um.floodwatch. Email/Password and Anonymous Authentication are enabled. Standard Firestore is in asia-southeast1. The reviewed Phase 2B rules are deployed. They protect private user profiles and reserve report/vote writes for verified accounts. The production source and rollback snapshot are recorded in docs/PROGRESS.md. The project remains on Spark. No paid services or Storage provisioning are authorized.
 
 ## Academic integrity
 

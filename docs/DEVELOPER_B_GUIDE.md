@@ -2,7 +2,7 @@
 
 ## Scope and readiness
 
-Developer B owns M04 AI/advisory and M05 alerts/navigation. Begin with student-authored design and synthetic fixtures. The shared schema is a reviewed collection design; field details and navigation still need A/B agreement. The eight shared Java models and local proposed rules are implemented. Production still denies access. The Phase 2B documents are local and uncommitted, so a fresh clone of main will not contain them until reviewed and shared through an approved team channel.
+Developer B owns M04 AI/advisory and M05 alerts/navigation. Begin with student-authored design and synthetic fixtures. The shared schema is a reviewed collection design; field details and navigation still need A/B agreement. The eight shared Java models and tested rules are available on main. The reviewed Firestore rules are deployed to umfloodwatch-5b713. Phase 4 M01 changes are on feature/modules-1-2-3 and are not merged into main.
 
 ## Clone and open
 
@@ -23,7 +23,7 @@ git remote -v
 
 The Android application ID is `com.um.floodwatch`. The team Firebase project is `umfloodwatch-5b713` on Spark. Ask the project owner for authorized access and the matching Android configuration file through a secure channel. Place `google-services.json` in `app/` and confirm it is ignored by Git. Keep `local.properties` local to the Android SDK installation. Do not add service-account keys, AI secrets, tokens or credentials to the APK or Git. Do not enable billing, provision services or deploy rules.
 
-Production Firestore currently denies client access. Use synthetic fixtures for independent work. For local rule tests use `tools/firestore-tests` only after the Phase 2B files have been reviewed and shared. Follow its README for Node and JDK requirements. Never point tests at production.
+Production Firestore uses the reviewed access policy. Use synthetic fixtures for independent work. For local rule tests use `tools/firestore-tests` and never point tests at production. Follow its README for Node and JDK requirements.
 
 ## Branch workflow
 
@@ -52,8 +52,8 @@ Use synthetic fixtures to exercise missing, stale, failed, pending and active st
 
 ## Known limitations and outstanding dependencies
 
-- Java mapper tests and local policy tests pass. Production rules remain deny-all; trusted backend work and approved deployment are still required.
+- Java mapper and local policy tests pass. The reviewed rules are deployed. Trusted processing, publication, notification delivery and other backend work remain outstanding.
 - Photo storage and upload authorization are not provisioned. Trusted processing, publication and human resolution authority are not implemented.
 - Notification delivery, token ownership and subscription mapping need a design. Routing data, verified contacts and weather sources need validation.
 - A/B must agree on field details, publication values, query constraints and navigation arguments. Real integration and production deployment require separate review and authorization.
-- No Phase 3 work is authorized by this guide.
+- The Phase 3 shared UI and navigation foundation is available. M04 and M05 feature work remains Developer B scope.

@@ -1,5 +1,28 @@
 # Project progress
 
+## Phase 4 · M01 authentication and profile
+
+Implemented Firebase email/password registration and login, anonymous guest access, logout, password reset and verification email, profile creation and name editing, commute preferences and up to five campus zone subscriptions. Profile UI uses XML and View Binding. Account access is separated into a repository and ViewModel. Failed profile creation can be retried after sign-in. The reviewed Firestore rules are deployed to umfloodwatch-5b713. The existing account profile was recovered after deployment.
+
+JDK 21 with Gradle 8.9 built successfully. Existing Java tests passed 11/11 and Firestore baseline, policy and validation suites passed 4/4, 11/11 and 10/10. Lint reported 0 errors and 8 warnings. The local M01 Auth/Firestore SDK integration test passed, including invalid and duplicate email, incorrect password, profile validation and recovery, preference updates, subscriptions, verification and guest denials.
+
+Android Emulator verification covered guest access, registration, session persistence, login/logout, profile recovery, profile update, commute write/readback and the empty zone state. Password reset and verification were exercised through local Emulator SDK tests. Production email-link completion, offline UI and zone subscriptions remain unverified because production contains no campus zones. No billing change occurred. M04/M05 remain separate.
+
+## Production Firestore rules deployment
+
+After the user's conditional approval and successful preflight, only Firestore Security Rules were deployed to Firebase project umfloodwatch-5b713 on 25 December 2026. The CLI account was the authorized Google account. The prior deny-all release was backed up at `firebase-rules-backups/2026-12-25T18-09-01-764Z-production-firestore.rules`, with release metadata beside it. The rollback configuration is `tools/firestore-tests/firebase.rules-rollback.json` and restores that backup using only `firestore:rules`.
+
+All 25 Firestore emulator security tests passed before deployment. The active production ruleset was fetched and confirmed identical to the normalized tested source. An unauthenticated production REST document read returned HTTP 403. No billing change occurred.
+
+The existing authenticated account had no `users/{uid}` document. The owner supplied profile details in chat, and the app created the profile on the existing UID without creating another Auth account. Profile readback succeeded. A same-value name update and same-value Walking commute preference write/readback succeeded. `campus_zones` contained no records, so there were no subscriptions to verify or change. The account email remains unverified. Production email-link completion has not been tested. No crash occurred.
+
+## Profile permission diagnosis
+
+The installed standard Debug APK connected to production project umfloodwatch-5b713, with Firebase Emulator routing disabled. Before deployment, the production rules denied all Firestore operations, causing `PERMISSION_DENIED` on the profile read. Email verification was not the cause. Once the tested rules were deployed, the same authenticated account could read its own profile path and received a missing-document result, which exposed the safe profile-recovery flow. Recovery then created and loaded the profile successfully for that existing UID. The app now presents a friendly rules-blocked message instead of the raw SDK exception when access is denied.
+
+Earlier progress entries follow.
+# Project progress
+
 ## Phase 3 · Shared UI and navigation
 
 Implemented the Material 3 day/night theme, palette, typography, spacing, brand and launcher icons, responsive workspace cards and a text-and-colour safety badge. The preview defaults to Unknown with no live safety data.
