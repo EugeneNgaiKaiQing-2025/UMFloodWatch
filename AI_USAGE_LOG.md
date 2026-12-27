@@ -1682,3 +1682,804 @@ I conditionally approve deployment of the tested Firestore Security Rules to Fir
 ~~~~text
 Finalize Phase 4. I authorize you to commit and push the completed Phase 4 changes to feature/modules-1-2-3 with commit message `feat: implement authentication, campus profile and user preferences`. Review all changes, exclude credentials, local configuration, local production rules backups, personal account information and real authentication data. Preserve tested Firestore rules, verify the remote commit, do not merge to main, force push or enable billing, document pending email verification and campus subscription tests, and inspect Phase 5 technical feasibility without implementing Phase 5. Communicate in Chinese.
 ~~~~
+## 2026-12-26 | Phase 5 M02 interactive campus map | ChatGPT (Codex)
+
+**Assistance and changes** Implemented the Phase 5 M02 map foundation on feature/modules-1-2-3 using MapLibre Native Android and the OpenFreeMap Liberty style. Added the MapLibre dependency, Android network and foreground-location declarations, a MapView/XML layout, responsive legend, search, temporary commute-mode filters, zone/report map markers and detail sheets, current-location and campus-recenter controls, attribution and a lifecycle-managed validated-network notice. Added map repository/ViewModel integration for campus_zones, published public_reports, the verified user's own private reports and the existing users/{uid} subscription field. Guest subscription writes remain blocked. Removed or invalid remote zone documents revert to bundled UNKNOWN references.
+
+Prepared app/src/main/assets/um_campus_zones_review.json with 18 campus zone references and 3 local landmarks from the recorded OpenStreetMap snapshot. All starter risk statuses are UNKNOWN and isFloodProne is false where no verified hotspot designation was included. Added a distinct historical-hotspot outline ring and legend so past-risk metadata is not represented as a current status. Active public reports use a different marker and detail sheet. The dataset review is at docs/CAMPUS_ZONE_DATASET_REVIEW.md. A separate emulator-only importer defaults to dry-run, uses a fixed local emulator endpoint for writes, creates only missing local documents and refuses a production endpoint. It never writes production.
+
+Added CampusMapPolicy unit tests, M02 Firestore/Auth emulator coverage and repeatable M01/M02/UI npm scripts. The UI harness retries transient UI-tree reads and verifies a destination is actually selected before interacting with that screen. No Developer B M04/M05 features were implemented. No personal account value, real auth credential or production document was added to the new dataset or screenshots.
+
+**Verification** With JDK 21.0.13.1 and Gradle 8.9, :app:assembleDebug, :app:testDebugUnitTest and :app:lintDebug passed after final code changes. JVM tests passed 15/15. Firestore baseline, policy and validation suites passed 4/4, 11/11 and 10/10. Local M01 and M02 Auth/Firestore integration tests each passed 1/1. Together this is 42/42, including the 37 existing regression cases and 5 Phase 5 cases. The Android Emulator UI smoke passed Map screen launch, selected Map/Reports/Profile destinations, local zone list/detail, permission-on-request, current-location marker, landscape controls, offline notice and offline list fallback. Screenshots are saved under artifacts/.
+
+Android Lint completed with 0 errors and 8 warnings. Five are available dependency version suggestions. The remaining warnings are one existing MergeRootFrame opportunity and two existing overdraw reports. Lint also emitted Kotlin 2.2 metadata diagnostics while analyzing MapLibre with the existing Android Lint tooling. No unrelated dependency or build-tool upgrade was made.
+
+**Human review and pending work** The user supplied technical scope and confirmed no production data upload. No human-authored code contribution or field survey is claimed. The user has not yet reviewed the screenshots or dataset. UM/team review of place names and approximate OSM points remains pending. “Pantai Gate” is not included as a separate point because the reviewed UM map shows Pantai Baru Road near KL Gate and did not substantiate that distinct gate name. Local bundled references cannot be subscribed to until matching Firestore campus_zones documents are reviewed and approved for production. Production subscriptions and live authoritative statuses were not tested because no Phase 5 campus data was uploaded. Production rules were untouched. Billing was not changed. No commit or push was made. Phase 6 did not begin.
+
+**Actual prompt**
+
+~~~textPhase 5 technical decisions are confirmed.
+Proceed with Phase 5 implementation now.
+
+Do not stop at feasibility analysis again.
+
+Work directly in:
+C:\AndroidProjects\UMFloodWatch
+
+Branch:
+feature/modules-1-2-3
+
+Communicate with me in Chinese.
+
+==================================================
+1. CONFIRMED TECHNICAL DECISIONS
+==================================================
+
+Use the following mapping stack:
+
+- MapLibre Native Android
+- OpenFreeMap
+- OpenStreetMap
+- Android location services
+- Firebase Firestore
+
+Preferred map style:
+https://tiles.openfreemap.org/styles/liberty
+
+The entire project should remain free of charge
+without requiring payment details.
+
+Do not use Google Maps SDK.
+Do not enable Google Cloud Billing.
+Do not upgrade Firebase to Blaze.
+
+Check official documentation for compatible dependencies.
+
+==================================================
+2. IMPLEMENT FR2.1 – INTERACTIVE CAMPUS MAP
+==================================================
+
+Replace the Phase 3 map placeholder with an actual
+interactive map of Universiti Malaya.
+
+Implement:
+
+- Real campus map rendering
+- Zooming and dragging
+- GPS current location
+- Recenter button
+- Location permission handling
+- Custom campus markers
+- Firestore campus zone integration
+- Real-time zone status updates
+- Marker selection and information display
+- Appropriate lifecycle management
+- Map attribution
+
+==================================================
+3. CAMPUS ZONE DATA
+==================================================
+
+Research and verify genuine Universiti Malaya
+campus locations using reliable public map sources.
+
+Include relevant locations such as:
+
+- KL Gate
+- PJ Gate
+- Damansara Gate
+- Pantai Gate
+- FSKTM
+- Main Library
+- Dewan Tunku Canselor
+- Varsity Lake
+- Residential Colleges
+- Other relevant campus landmarks and access roads
+
+Verify the actual names and coordinates.
+
+Prepare a reusable campus zone dataset compatible
+with the existing CampusZone.java and Firestore schema.
+
+Do not invent coordinates.
+Do not fabricate historical flood incidents.
+Do not publish synthetic flood conditions.
+
+All initial real-world risk statuses must be UNKNOWN
+unless supported by verified evidence.
+
+Use clearly labelled synthetic data for emulator testing.
+
+Prepare a repeatable and safe campus zone import process.
+Show me the verified dataset before uploading it
+to production Firestore.
+
+Continue other development tasks while waiting
+for production data approval.
+
+==================================================
+4. IMPLEMENT FR2.2 – COMMUTE MODE FILTERING
+==================================================
+
+Integrate the existing Phase 4 commute preferences.
+
+Support:
+- Walking
+- Driving
+- Motorcycling
+
+Walking uses pedestrianStatus.
+Driving and Motorcycling use vehicleStatus.
+
+Allow temporary map filtering without changing
+the user's saved profile preferences.
+
+Update markers and zone information accordingly.
+
+==================================================
+5. IMPLEMENT FR2.3 – HAZARDS AND HOTSPOTS
+==================================================
+
+Support:
+- Historical flood-prone hotspots
+- Active flood reports
+- Roadblocks
+- Fallen trees
+
+Use the existing database contracts.
+
+Display the following statuses:
+
+SAFE – Green
+CAUTION – Orange
+UNSAFE – Red
+UNKNOWN – Grey
+
+Use colours, icons and text labels.
+
+Clearly distinguish historical hotspots, active
+hazards and unverified reports.
+
+==================================================
+6. UI/UX DESIGN
+==================================================
+
+Make the actual interactive map the primary visual
+element of the Map screen.
+
+Remove the existing placeholder map illustration,
+Map workspace card and unnecessary preview labels.
+
+Use a modern, polished map-centric layout.
+
+Include:
+- Large interactive map
+- Floating campus zone search bar
+- Compact commute mode selector
+- Current location button
+- Recenter campus button
+- Collapsible risk legend
+- Custom map markers
+- Material bottom sheet for zone information
+- Subscription shortcut
+- Last updated timestamp
+- Offline indication
+
+Avoid excessive cards, unnecessary headings
+and excessive whitespace.
+
+Maintain the existing Material Design 3 theme.
+
+Support dark mode and responsive layouts.
+
+==================================================
+7. PHASE 4 INTEGRATION
+==================================================
+
+Reuse existing Java models, repositories and
+authentication state.
+
+Connect campus zones to Profile subscriptions.
+
+Verify:
+- Subscribe from Map
+- Unsubscribe from Profile
+- Subscription persistence
+- Consistency between Map and Profile
+- Guest access restrictions
+
+Do not weaken existing Firestore security rules.
+
+==================================================
+8. OFFLINE RESILIENCE
+==================================================
+
+Implement:
+- Cached last-known campus zone information
+- Last synchronization timestamps
+- Offline warning
+- List-based fallback when tiles are unavailable
+- Graceful handling of first launch without internet
+
+Do not perform bulk tile downloads.
+
+==================================================
+9. TESTING AND VERIFICATION
+==================================================
+
+Use JDK 21 and Gradle 8.9.
+
+Run:
+- assembleDebug
+- Existing 37 regression tests
+- Relevant M02 tests
+- Android Lint
+- Android Emulator UI verification
+
+Verify actual map rendering, marker interactions,
+location permissions, filtering, subscriptions,
+navigation, offline handling and screen rotation.
+
+Capture screenshots of the completed Map interface
+for my review.
+
+Do not fabricate testing results.
+
+==================================================
+10. EXECUTION REQUIREMENTS
+==================================================
+
+Perform actual development and verification directly.
+
+Do not return another planning-only response.
+
+Resolve technical issues independently where possible.
+
+Preserve Developer B's M04 and M05 responsibilities.
+
+Update PROGRESS.md, PROJECT_CONTEXT.md and
+AI_USAGE_LOG.md accurately.
+
+Do not commit or push yet.
+Do not deploy additional production rules.
+Do not upload production campus zone data without approval.
+Do not activate billing.
+Do not proceed to Phase 6 automatically.
+
+Return the actual implementation results in Chinese.
+~~~
+
+## 2026-12-26 | Updated working instructions after Phase 5 draft | ChatGPT (Codex)
+
+**Effect on the active work** The user supplied a replacement AGENTS.md after most Phase 5 app source changes had already been made. Those changes are recorded as AI-assisted draft work. No student-authored contribution is claimed. Since receiving the replacement instructions, no additional app feature source has been written. Remaining activity was limited to requested testing, UI test harness timing adjustments, checks and documentation. The app draft remains uncommitted and requires student review and modification before assessed use. Future assessed feature coding must follow the user's updated Level 2 direction.
+
+**Actual instruction**
+
+~~~text
+These AGENTS.md instructions replace all previously provided AGENTS.md instructions.
+
+# UM FloodWatch · WIA2007
+Use Chinese for development guidance. Keep Java, XML, Material, View Binding and one app module. Kotlin DSL is for Gradle only. Use lightweight ViewModels and repositories as features require them.
+Developer A owns setup, shared models, M01 auth/profile, M02 map, M03 reporting. Developer B owns M04 AI and M05 alerts/navigation. Review shared schema and navigation changes with both. Preserve existing work.
+Target SDG 13.1. Never present demo, stale, missing or AI-only data as confirmed safe. Keep assessment separate from incident resolution.
+Respect UM Level 2 AI limits. Explain suggestions, review student code and record exact prompts, changes, verification and outstanding tests in AI_USAGE_LOG.md. Do not complete assessed features independently or invent evidence.
+Never enable billing or deploy without approval. Keep credentials outside Git. Do not place service account keys or AI secrets in the APK.
+Stay in the requested phase. Check git status before changes. Run gradlew.bat :app:assembleDebug on Windows or ./gradlew :app:assembleDebug on Unix. Report actual results and distinguish environment failures from code errors.
+
+Read docs/PROJECT_CONTEXT.md and docs/PROGRESS.md for the current handover. The Phase 2 collection structure is approved for design and validation. Field details and navigation in docs/DATABASE_SCHEMA.md and docs/INTEGRATION_CONTRACT.md still need A/B review. Keep technical documentation and source code in English, and explain development work in Chinese. Do not commit or push without authorization.
+~~~
+
+## 2026-12-27 | Phase 6–10 completion and final verification | ChatGPT (Codex)
+
+**Authorisation and exact active request** The user explicitly asked the assistant to continue from the last unfinished task and complete all independently executable work through Phase 10. Earlier in this conversation the user also explicitly authorized direct implementation of M01–M05. Those instructions supersede the older historical note below that deferred feature implementation. No human-authored implementation is claimed.
+
+```text
+Continue from the last unfinished task in PROGRESS.md.
+
+Complete all remaining independently executable work
+through Phase 10 according to the original Master Prompt.
+
+Do not repeat completed work.
+Do not stop at analysis or planning.
+Continue implementation, debugging and verification.
+
+Report genuine blockers separately.
+
+Communicate in Chinese.
+```
+
+**AI-authored work in the active scope** Completed local M03 report form/feed/photo preparation and vote-read/create path; M04 deterministic advisory, Open-Meteo panel and emulator-only image assessment adapter; M05 alert feed, local foreground notification, conservative gate candidate view and UM-source contact cards. Added unit/integration checks and the local emulator performance script. This phase’s Java/XML, test-harness and documentation changes were authored or refined by the assistant. No student or teammate contribution is invented.
+
+**Final changes in this turn** Corrected UI smoke assertions to match the actual uncertainty/source text and Android 37 permission reporting. Localized route mode display and default selection through Android strings to fix the actionable SetTextI18n lint warning. Added `docs/TESTING.md`, `docs/FINAL_QA.md`, `docs/REQUIREMENTS_TRACEABILITY.md` and `docs/DEMO_GUIDE.md`. Updated README, setup, project context, progress and Firestore security review. The security review now states that the local proposed rules have an owner-only vote `get` and are not identical to deployed production rules.
+
+**Actual verification** JDK 21.0.13.1 / Gradle 8.9 `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` succeeded. JVM tests 21/21. Lint 0 errors and 11 warnings, comprising eight dependency advisories, one MergeRootFrame suggestion and two surface Overdraw notices. Firestore baseline 4/4, policy 11/11, validation 10/10. M01, M02, M03 and M04 emulator integration tests each 1/1. Local M04 assessment policy tests 4/4. The emulator UI smoke passed report screens, weather/advisory, alert tabs, route candidates, contacts, map details, location flow, landscape and offline list fallback. A 100-concurrent-user emulator REST check completed 100/100 requests on both `campus_zones` and `alerts` with zero errors. The latest p50/p95 values were 641/647 ms for `campus_zones` and 612/614 ms for `alerts`.
+
+**Environment effect and human verification** The emulator had fine-location permission denied before UI smoke. The smoke test opened and accepted the system prompt, so fine-location permission is now granted on that emulator. App data was preserved, portrait rotation and network access were restored. The performance result does not exercise security rules, Android networking or production contention. The M04 image test uses one synthetic image and is not accuracy evidence. No production data or rules were changed, no billing was activated, and no commit or push occurred.
+
+**External sources and configuration** This final verification did not fetch additional external sources. Previously documented implementation sources remain Open-Meteo, the pinned open-source image-model revision, the checked UM contact references and the OSM-derived campus snapshot. Local model weights, `.venv`, emulator fixtures, private Firebase config and app-private test images remain outside tracked source.
+
+**Outstanding work** Production rules review/deployment is a separate approval boundary. Shared image storage, trusted public projection and vote aggregation, UM confirmation of the campus dataset and contacts, representative image evaluation, remote FCM delivery, real road routing and production performance validation remain unresolved. Full status is in `docs/REQUIREMENTS_TRACEABILITY.md` and `docs/KNOWN_LIMITATIONS.md`.
+
+### 2026-12-27 addendum — screenshot review and final UI rerun
+
+After inspecting the actual screenshots, I changed the report filter layout from three compressed controls on one row to a readable two-column row, a full-width sort control and a two-column zone/severity row. The Alerts sub-tabs now display `Routes` and `Contacts` with full accessibility descriptions for alternative gate options and emergency contacts. The UI harness now scrolls the report form and verifies the submit button's lower edge is above bottom navigation.
+
+The final `npm run test:ui` passed all listed checks, including the new bottom-button visibility assertion. The report feed screenshot shows complete filter labels, and the Alerts screenshot shows complete Routes/Contacts labels. This source/UI refinement is AI-authored. The build, 21/21 unit tests and lint were rerun after these resource/layout changes and succeeded. No emulator data was cleared and no production operation was performed.
+
+The final UI smoke was rerun after adding assertions for complete report filter labels and the route-mode dropdown. It selected `Driving` from the menu and confirmed the selection remained displayed. The complete run passed through offline fallback and crash-log checks.
+
+## 2026-12-27 | M01 account identity and profile refinement | ChatGPT (Codex)
+
+**Scope** The exact user prompt is included below. Work was limited to M01 identity/profile changes and authorization checks at existing report/vote entry points. Existing Phase 5–10 changes were preserved. No production rules, accounts, billing settings, Git history or remote branch were changed.
+
+**AI-authored changes** Centralized email normalization, validation and exact-domain classification. Removed manual role selection, added a live category badge and registration guidance, refined Firebase auth/profile recovery and verification refresh, persisted resend cooldown, and localized verification/error states. Added light/dark category badges, a reusable email vector drawable and pluralized the cooldown. Kept UIDs/profile contents and existing recovery behavior intact. Aligned the local proposed Firestore rules and M03 entry points with verified UM membership. No student-authored code contribution is claimed in this entry.
+
+**Toolchain note** Android Studio bundled JBR resolved to 25.0.3, and the first Gradle 8.9 invocation failed at that Java version. The existing `C:\Users\SCSM11\.jdks\jbr-21.0.13.1` was then selected only in the current PowerShell session. No global environment variable changed. The final standard APK was built with `USE_FIREBASE_EMULATORS=false`, installed on the emulator and left force-stopped.
+
+**Actual checks** JBR 21.0.13.1 and Gradle 8.9. `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` passed. JVM 25/25, Firestore baseline 4/4, proposed policy 11/11, validation 11/11, M01–M04 Auth/Firestore emulator integration 4/4, UI smoke passed. Lint finished with 0 errors and 11 warnings. Emulator accounts used synthetic addresses. The full UI smoke preceded the final plural and vector-icon resource changes. Targeted login and registration screenshots were captured afterward. Build, JVM tests and lint passed after those changes. Latest login and registration screenshots were captured from the Emulator-configured APK without submitting credentials or account creation. The registration screenshot contains only a synthetic email typed into the form.
+
+**Outstanding** Production rules retain the earlier release. The local rule changes require a separate review and explicit deployment approval. Actual production email-link completion and a legacy role migration decision remain pending. No arbitrary real email or production account was used or modified.
+
+### Exact prompt from the user
+
+~~~text
+We are now entering a module-by-module refinement phase.
+
+Focus ONLY on M01 – User Authentication & Campus Profile.
+
+Work directly in:
+C:\AndroidProjects\UMFloodWatch
+
+Current branch:
+feature/modules-1-2-3
+
+Communicate with me in Chinese.
+Keep application UI and source code in English.
+
+Preserve all existing Phase 5–10 changes.
+Do not discard uncommitted work.
+
+==================================================
+1. OBJECTIVE
+==================================================
+
+Improve the existing authentication system to
+automatically distinguish between:
+
+- UM Student
+- UM Staff
+- Outsider / Visitor
+- Anonymous Guest
+
+Previously, users could manually select their role
+during registration.
+
+Replace this with automatic email-domain-based
+classification combined with Firebase Email Verification.
+
+If a previous teammate implementation is available
+in the relevant project directories, inspect its
+authentication workflow for reference.
+
+Do not overwrite the current project with the old version.
+
+==================================================
+2. AUTOMATIC EMAIL CLASSIFICATION
+==================================================
+
+Implement a centralized email classification utility.
+
+Classification rules:
+
+@siswa.um.edu.my
+→ STUDENT
+
+@um.edu.my
+→ STAFF
+
+Other valid email domains
+→ VISITOR
+
+Firebase Anonymous Authentication
+→ GUEST
+
+Requirements:
+
+- Trim leading and trailing whitespace.
+- Normalize email domain capitalization.
+- Validate email format.
+- Compare the exact domain.
+- Reject malformed addresses.
+- Do not use insecure contains-based matching.
+- Do not allow users to manually override their role.
+- Never treat an unverified email as verified UM identity.
+
+Examples:
+
+[email redacted] → STUDENT
+[email redacted] → STAFF
+[email redacted] → VISITOR
+[email redacted] → STUDENT
+
+[email redacted] → VISITOR
+[email redacted] → VISITOR
+[email redacted] → VISITOR
+
+Use only the two confirmed primary UM domains.
+
+Do not claim official UM SSO or official university
+identity-provider integration.
+
+==================================================
+3. REGISTRATION SCREEN
+==================================================
+
+Redesign the existing registration form.
+
+Required fields:
+
+- Full Name
+- Email Address
+- Password
+- Confirm Password
+
+Remove the manually selectable User Type dropdown.
+
+As the user enters a valid email address, dynamically
+display the detected account category.
+
+Examples:
+
+UM Student
+Verification required
+
+UM Staff
+Verification required
+
+Visitor
+External email address
+
+Use appropriate Material Design icons, badges
+and supporting text.
+
+Explain that UM email addresses are required for
+community reporting and voting privileges.
+
+Allow external visitors to register using their
+personal email addresses.
+
+Preserve:
+
+- Password visibility toggle
+- Input validation
+- Loading indicators
+- Duplicate email handling
+- Firebase error handling
+- Password confirmation
+- Existing registration recovery behaviour
+
+Use independent UM FloodWatch account passwords.
+Never request the user's actual UM account password.
+
+==================================================
+4. EMAIL VERIFICATION WORKFLOW
+==================================================
+
+After successful registration:
+
+1. Create the Firebase Authentication account.
+2. Create or recover the corresponding user profile
+   according to the existing security contract.
+3. Send a Firebase email verification message.
+4. Display a dedicated email verification interface.
+
+The verification interface should contain:
+
+- Email illustration or icon
+- Verify Your Email heading
+- Registered email address
+- Clear instructions
+- Resend Verification Email button
+- I Have Verified My Email button
+- Back to Login option
+- Logout or Change Account option
+
+Implement a resend cooldown to prevent repeated requests.
+
+When the user returns from their email application:
+
+- Reload the Firebase user.
+- Refresh the Firebase ID token.
+- Check the actual email verification state.
+- Refresh the Profile interface.
+- Enable appropriate verified permissions.
+
+Support confirmation after application restart.
+
+Handle expired links, network failures and
+unsuccessful verification gracefully.
+
+Do not mark an email as verified simply because
+the verification email was sent.
+
+==================================================
+5. USER PERMISSION MATRIX
+==================================================
+
+VERIFIED UM STUDENT AND UM STAFF:
+
+- View campus map
+- View public incident reports
+- View weather and advisories
+- Access emergency contacts
+- Manage personal profile
+- Update commute preferences
+- Subscribe to campus zones
+- Receive relevant alerts
+- Submit incident reports
+- Confirm incidents
+- Indicate cleared incidents
+
+VERIFIED OUTSIDER / VISITOR:
+
+- View campus map
+- View public incident reports
+- View weather and advisories
+- Access emergency contacts
+- Manage personal profile
+- Update commute preferences
+- Subscribe to campus zones
+- Receive relevant alerts
+
+Restrictions:
+- Cannot submit incident reports
+- Cannot vote on incidents
+- Cannot modify official campus conditions
+
+UNVERIFIED REGISTERED USERS:
+
+- Allow basic authenticated access and profile recovery.
+- Display verification reminder.
+- Restrict reporting and voting.
+- Do not grant verified UM privileges.
+
+ANONYMOUS GUESTS:
+
+- View permitted public information.
+- View campus map.
+- View public reports.
+- Access emergency contacts.
+- View available weather information.
+- Cannot submit reports or vote.
+- Cannot persist personal subscriptions.
+
+UM Staff accounts must not automatically receive
+administrative privileges.
+
+==================================================
+6. FIRESTORE SECURITY
+==================================================
+
+Review and update the local proposed Firestore rules
+to enforce the new identity and permission model.
+
+Use trusted Firebase Authentication token properties:
+
+- request.auth.uid
+- request.auth.token.email
+- request.auth.token.email_verified
+
+Do not rely solely on the role stored in users/{uid}.
+
+Prevent users from:
+
+- Assigning themselves STAFF privileges.
+- Changing their own role through Firestore.
+- Submitting reports with another user's UID.
+- Reporting with an unverified email address.
+- Reporting with an external email address.
+- Voting without verified UM email ownership.
+- Modifying AI assessment fields.
+- Modifying official zone conditions.
+- Creating authoritative alerts.
+
+Keep Java classification and Firestore authorization
+consistent.
+
+Review how existing users with manually selected
+roles should be handled.
+
+Preserve existing accounts, UIDs, profiles,
+subscriptions and commute preferences.
+
+Do not delete or recreate existing accounts.
+
+Do not perform mass production data migrations.
+
+Prepare any required role migration strategy for review.
+
+Test updated security rules using Firebase Emulator.
+
+Do not deploy production security rules without approval.
+
+==================================================
+7. PROFILE UI REFINEMENT
+==================================================
+
+Improve the existing Profile screen.
+
+Display:
+
+- Avatar or initials
+- Full name
+- Email address
+- Automatically determined account category
+- Email verification badge
+- Commute mode
+- Subscribed campus zones
+- Edit profile
+- Change password or password reset
+- Logout
+
+Use distinct account category badges:
+
+UM Student – Blue
+UM Staff – Purple
+Visitor – Grey
+Verified – Green
+Verification Pending – Orange
+
+Do not allow users to edit their account category.
+
+Display appropriate explanations for restricted actions.
+
+For example:
+
+"This feature is available to verified UM students
+and staff only."
+
+Avoid displaying raw Firebase exceptions.
+
+Maintain the existing Material Design 3 visual identity,
+light and dark modes, and responsive layouts.
+
+==================================================
+8. EXISTING MODULE COMPATIBILITY
+==================================================
+
+Apply the new authorization checks consistently to
+existing M03 report submission and voting entry points.
+
+Only modify other modules where necessary to enforce
+M01 account permissions.
+
+Do not redesign M02–M05 at this stage.
+
+Preserve:
+- Existing MapLibre map
+- Existing reports interface
+- Existing weather advisory
+- Existing alerts
+- Existing emergency contacts
+- Existing offline behaviour
+
+==================================================
+9. TESTING
+==================================================
+
+Use JDK 21 and Gradle 8.9.
+
+Add meaningful automated tests for:
+
+- Valid SiswaMail classification
+- Valid UM staff email classification
+- External email classification
+- Anonymous guest classification
+- Mixed-case email domains
+- Invalid email addresses
+- Deceptive email domains
+- Unverified UM users
+- Verified UM students
+- Verified UM staff
+- Verified external visitors
+- Attempted role manipulation
+- Unauthorized report submission
+- Unauthorized voting
+- Existing profile recovery
+- Email verification state refresh
+- Session persistence
+- Logout and account switching
+
+Run:
+
+- assembleDebug
+- testDebugUnitTest
+- Firestore Emulator security tests
+- Existing integration tests
+- New M01 authentication tests
+- Android Lint
+- Android Emulator UI verification
+
+Update previous test expectations only where the new
+approved authorization requirements have changed.
+
+Verify the registration, login, email verification
+and profile screens visually.
+
+Capture screenshots of the revised M01 UI.
+
+Do not send verification emails to arbitrary real
+UM accounts.
+
+Use controlled test accounts and Emulator fixtures.
+
+Clearly separate actual production email verification
+from simulated verification tests.
+
+==================================================
+10. EXECUTION AND COMPLETION
+==================================================
+
+Perform the actual implementation, debugging and
+verification directly in the existing project.
+
+Do not return another planning-only response.
+
+Preserve existing work.
+
+Do not activate billing.
+Do not deploy production rules.
+Do not modify production accounts without approval.
+Do not commit or push without approval.
+Do not continue to M02 refinement automatically.
+
+Update:
+
+- docs/PROGRESS.md
+- docs/PROJECT_CONTEXT.md
+- docs/DATABASE_SCHEMA.md
+- docs/INTEGRATION_CONTRACT.md
+- docs/TESTING.md
+- AI_USAGE_LOG.md
+
+Return a concise Chinese report containing:
+
+1. Actual files modified.
+2. Registration workflow changes.
+3. Email classification implementation.
+4. Email verification behaviour.
+5. Final permission matrix.
+6. Firestore security rule changes.
+7. Actual automated test results.
+8. Emulator verification results.
+9. Screenshots available for review.
+10. Remaining production deployment requirements.
+~~~
+
+==================================================
+INDEPENDENT TECHNICAL REVIEW — VERIFICATION RERUN
+==================================================
+Date: 27 December 2026
+Scope: Continue the authorized review-package task after the user resumed work.
+
+Actions performed in this rerun:
+- Re-ran the Android build, JVM tests and lint under Android Studio JBR 21.0.13.1 with the existing Gradle 8.9 wrapper. No Gradle, AGP or dependency versions were changed.
+- Re-ran Firestore deny-all, proposed-policy, validation, and M01–M04 Auth/Firestore Emulator suites. Emulator fixtures and test identities were synthetic. M02 seeded its 18 UNKNOWN campus references into the local Emulator only.
+- Ran the existing Android UI smoke script against the local API 37 Emulator while the app was signed out. It exercised app launch, bottom navigation, report form visibility, advisory/weather, alerts, travel-mode controls, gate/contact entries, zone detail, location, orientation and offline fallback. The script reported all checks passed.
+- Re-ran the local Emulator REST load script for 100 `campus_zones` reads and 100 `alerts` reads. It reported 0 errors. Re-ran the M04 local assessment-policy unit suite, which passed 4/4.
+- Refreshed selected sanitized Emulator screenshots in `docs/screenshots/` and updated `docs/screenshots/README.md` to record remaining uncaptured states.
+- Updated `docs/TESTING.md` and `docs/PROGRESS.md` with the latest measured results and limitations.
+
+Actual verification:
+- Gradle `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug`: passed. JUnit XML: 25 tests, 0 failures. Lint XML: 11 warnings, 0 errors.
+- Firestore Emulator: baseline 4/4, policy 15/15, validation 11/11, M01 1/1, M02 1/1, M03 1/1 and M04 1/1.
+- UI smoke: all script-reported checks passed. The run began signed out and did not verify a production account.
+- M04 local assessment-policy unit tests: 4/4 passed. Performance: 200 Emulator REST reads, 0 errors. `campus_zones` p50/p95 881/883 ms; `alerts` p50/p95 844/847 ms.
+
+Limitations and pending human review:
+- Authenticated profile edit, commute selection, populated subscriptions, map-search result, report detail and a distinct post-guest profile state were not captured in the final review screenshot set.
+- Emulator results do not establish live production behavior. Firestore production rules were not changed or deployed, and no billing change was made.
+- `docs/firebase/production.rules` is the last previously verified source snapshot, not a fresh byte-for-byte export from the production console.
+- No code behavior was changed during this rerun. Documentation and curated screenshot evidence were updated. This log records the verification state before the staged review-package commit and push.
+
+==================================================

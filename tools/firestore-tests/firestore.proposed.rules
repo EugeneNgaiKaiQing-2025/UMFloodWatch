@@ -10,8 +10,34 @@ service cloud.firestore {
       return signedIn() && request.auth.token.firebase.sign_in_provider == 'password';
     }
 
-    function verifiedUser() {
-      return passwordUser() && request.auth.token.email_verified == true;
+    function hasValidEmail() {
+      return passwordUser()
+        && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('^[^@ ]+@[^@ ]+\\.[^@ ]+$');
+    }
+
+    function studentEmail() {
+      return hasValidEmail()
+        && request.auth.token.email.lower().matches('^[^@]+@siswa\\.um\\.edu\\.my$');
+    }
+
+    function staffEmail() {
+      return hasValidEmail()
+        && request.auth.token.email.lower().matches('^[^@]+@um\\.edu\\.my$');
+    }
+
+    function verifiedEmail() {
+      return hasValidEmail() && request.auth.token.email_verified == true;
+    }
+
+    function verifiedUmMember() {
+      return verifiedEmail() && (studentEmail() || staffEmail());
+    }
+
+    function profileRoleMatches(d) {
+      return (studentEmail() && d.role == 'STUDENT')
+        || (staffEmail() && d.role == 'STAFF')
+        || (hasValidEmail() && !studentEmail() && !staffEmail() && d.role == 'VISITOR');
     }
 
     function boundedQuery() {
@@ -72,12 +98,15 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow get: if passwordUser() && request.auth.uid == uid;
-      allow create: if passwordUser() && request.auth.uid == uid
+      allow create: if hasValidEmail() && request.auth.uid == uid
         && profileValid(request.resource.data)
+        && profileRoleMatches(request.resource.data)
         && request.resource.data.createdAt == request.time;
       allow update: if passwordUser() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['name', 'commuteMode', 'subscribedZoneIds'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscribedZoneIds'])
+          || verifiedEmail())
         && profileValid(request.resource.data);
     }
 
@@ -86,12 +115,15 @@ service cloud.firestore {
     }
 
     match /flood_reports/{reportId} {
-      allow get: if verifiedUser() && resource.data.userId == request.auth.uid;
-      allow list: if verifiedUser() && boundedQuery() && resource.data.userId == request.auth.uid;
-      allow create: if verifiedUser() && reportValid(request.resource.data, reportId);
+      allow get: if verifiedUmMember() && resource.data.userId == request.auth.uid;
+      allow list: if verifiedUmMember() && boundedQuery() && resource.data.userId == request.auth.uid;
+      allow create: if verifiedUmMember() && reportValid(request.resource.data, reportId);
 
       match /votes/{uid} {
-        allow create: if verifiedUser() && request.auth.uid == uid
+        allow get: if verifiedUmMember() && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/flood_reports/$(reportId)/votes/$(uid))
+          && activePublishedReport(reportId);
+        allow create: if verifiedUmMember() && request.auth.uid == uid
           && request.resource.data.keys().hasAll(['voteType', 'createdAt'])
           && request.resource.data.keys().hasOnly(['voteType', 'createdAt'])
           && request.resource.data.voteType in ['CONFIRM', 'CLEARED']
@@ -117,7 +149,6 @@ service cloud.firestore {
       allow get, list: if signedIn();
     }
 
-    // All unlisted paths and operations remain denied.
     match /{document=**} {
       allow read, write: if false;
     }

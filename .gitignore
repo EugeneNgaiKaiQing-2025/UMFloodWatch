@@ -33,3 +33,10 @@ docs/assignments/
 firebase-rules-backups/
 tools/firestore-tests/firebase.rules-deploy.json
 tools/firestore-tests/firebase.rules-rollback.json
+
+tools/local-services/data/
+tools/local-services/.venv/
+tools/local-services/__pycache__/
+
+# Raw local emulator screenshots and smoke-test evidence
+/artifacts/

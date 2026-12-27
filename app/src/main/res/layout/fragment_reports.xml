@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:paddingStart="@dimen/page_horizontal"
+    android:paddingEnd="@dimen/page_horizontal" android:paddingTop="@dimen/space_md">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/reports_title" android:textAppearance="@style/TextAppearance.UM.Heading" />
+    <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/reports_tabs"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp"
+        app:singleSelection="true" app:selectionRequired="true">
+        <com.google.android.material.button.MaterialButton android:id="@+id/tab_public"
+            style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/reports_public" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/tab_mine"
+            style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/reports_mine" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/tab_advisory"
+            style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp"
+            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/advisory_tab" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+    <LinearLayout android:id="@+id/filter_row" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <Spinner android:id="@+id/type_filter" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:contentDescription="@string/report_type_filter" />
+        <Spinner android:id="@+id/status_filter" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:contentDescription="@string/report_status_filter" />
+    </LinearLayout>
+    <Spinner android:id="@+id/sort_filter" android:layout_width="match_parent" android:layout_height="48dp"
+        android:contentDescription="@string/report_sort_filter" />
+    <LinearLayout android:id="@+id/filter_row2" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+        <Spinner android:id="@+id/zone_filter" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:contentDescription="@string/report_zone" />
+        <Spinner android:id="@+id/severity_filter" android:layout_width="0dp" android:layout_height="48dp"
+            android:layout_weight="1" android:contentDescription="@string/report_severity" />
+    </LinearLayout>
+    <ProgressBar android:id="@+id/feed_progress" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:visibility="gone" />
+    <TextView android:id="@+id/feed_message" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:paddingTop="4dp" android:paddingBottom="4dp"
+        android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.UM.Body" />
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/report_list"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:clipToPadding="false" android:paddingBottom="@dimen/space_md"
+        android:contentDescription="@string/reports_list_accessibility" />
+    <ScrollView android:id="@+id/advisory_panel" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:paddingBottom="@dimen/space_md">
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" app:cardCornerRadius="18dp" app:cardElevation="0dp"
+                app:strokeColor="@color/ui_outline" app:strokeWidth="1dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="16dp">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/advisory_title" android:textAppearance="@style/TextAppearance.UM.Title" />
+                    <com.google.android.material.textfield.TextInputLayout android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:layout_marginTop="8dp"
+                        android:hint="@string/advisory_question_hint">
+                        <com.google.android.material.textfield.TextInputEditText android:id="@+id/question_input"
+                            android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:imeOptions="actionDone" android:inputType="textCapSentences" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/ask_button"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/advisory_ask" />
+                    <TextView android:id="@+id/advisory_answer" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:paddingTop="8dp"
+                        android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.UM.Body" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeColor="@color/ui_outline" app:strokeWidth="1dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:padding="16dp">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:text="@string/weather_title" android:textAppearance="@style/TextAppearance.UM.Title" />
+                    <TextView android:id="@+id/weather_summary" android:layout_width="match_parent"
+                        android:layout_height="wrap_content" android:paddingTop="8dp"
+                        android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.UM.Body" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/weather_refresh"
+                        style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/weather_refresh" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

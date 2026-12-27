@@ -14,7 +14,7 @@ test('M01 auth and profile against local emulators', async () => {
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   const db = getFirestore(app);
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  const email = 'm01-' + Date.now() + '@example.com', password = 'TestPass123';
+  const email = 'm01-' + Date.now() + '@siswa.um.edu.my', password = 'TestPass123';
   try {
     await assert.rejects(createUserWithEmailAndPassword(auth, 'invalid', password));
     const { user } = await createUserWithEmailAndPassword(auth, email, password);
@@ -31,9 +31,7 @@ test('M01 auth and profile against local emulators', async () => {
     const seeded = await fetch(url, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: { name: { stringValue: 'Synthetic test zone' } } }) });
     assert.equal(seeded.ok, true);
-    await updateDoc(ref, { subscribedZoneIds: [zoneId] });
-    assert.deepEqual((await getDoc(ref)).data().subscribedZoneIds, [zoneId]);
-    await updateDoc(ref, { subscribedZoneIds: [] });
+    await assert.rejects(updateDoc(ref, { subscribedZoneIds: [zoneId] }));
     await sendEmailVerification(user);
     const codes = await (await fetch('http://127.0.0.1:9099/emulator/v1/projects/' + projectId + '/oobCodes')).json();
     const verification = codes.oobCodes.find(c => c.email === email && c.requestType === 'VERIFY_EMAIL');
@@ -41,9 +39,15 @@ test('M01 auth and profile against local emulators', async () => {
     await applyActionCode(auth, verification.oobCode);
     await reload(user);
     assert.equal(user.emailVerified, true);
+    await user.getIdToken(true);
+    await updateDoc(ref, { subscribedZoneIds: [zoneId] });
+    assert.deepEqual((await getDoc(ref)).data().subscribedZoneIds, [zoneId]);
+    await updateDoc(ref, { subscribedZoneIds: [] });
     await signOut(auth);
     await assert.rejects(signInWithEmailAndPassword(auth, email, 'wrong-password'));
     await signInWithEmailAndPassword(auth, email, password);
+    assert.equal((await getDoc(ref)).data().name, "Updated User");
+    assert.equal((await getDoc(ref)).data().commuteMode, "DRIVING");
     await signOut(auth);
     await assert.rejects(createUserWithEmailAndPassword(auth, email, password));
     await sendPasswordResetEmail(auth, email);

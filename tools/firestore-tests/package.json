@@ -5,7 +5,13 @@
   "scripts": {
     "test:baseline": "firebase emulators:exec --config firebase.baseline.json --project demo-umfloodwatch --only firestore --non-interactive \"node --test baseline.test.cjs\"",
     "test:policy": "firebase emulators:exec --config firebase.emulator.json --project demo-umfloodwatch --only firestore --non-interactive \"node --test policy.test.cjs\"",
-    "test:validation": "firebase emulators:exec --config firebase.emulator.json --project demo-umfloodwatch --only firestore --non-interactive \"node --test policy-validation.test.cjs\""
+    "test:validation": "firebase emulators:exec --config firebase.emulator.json --project demo-umfloodwatch --only firestore --non-interactive \"node --test policy-validation.test.cjs\"",
+    "test:m03": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node --test m03.integration.test.cjs\"",
+    "test:m02": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node import-campus-zones.cjs --apply-local-emulator && node --test m02.integration.test.cjs\"",
+    "test:m01": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node --test m01.integration.test.cjs\"",
+    "test:ui": "node ui-smoke.cjs",
+    "test:m04": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node --test m04.integration.test.cjs\"",
+    "test:performance": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only firestore --non-interactive \"node performance.cjs\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "6.0.0",

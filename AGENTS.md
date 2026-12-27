@@ -1,24 +1,21 @@
 # UM FloodWatch · WIA2007
 
-## Working preferences
+## Current ownership and working style
 
-- Communicate with the user in Chinese. Keep source code and technical documentation in English.
-- Prioritize direct project execution and permitted file modifications. Keep explanations concise and avoid repetitive tutorials or academic-policy discussions.
-- Avoid unnecessary confirmation requests. Request authorization for pushes, production deployments, billing changes and other actions outside the approved scope.
-- Run relevant builds and tests automatically. Diagnose and resolve errors proactively, and report genuine blockers with actual results.
-- Maintain accurate AI usage records with actual prompts, changes, verification and outstanding tests. Never fabricate tests or human contributions.
-- Avoid redundant documentation and preserve teammate contributions. Check Git status before changes and review shared schema and navigation changes with A/B.
+- The user now owns M01–M05. The earlier Developer A/Developer B division is historical only. Preserve teammate work and contribution records, and do not wait for Developer B.
+- Communicate with the user in Chinese. Keep Java, XML, identifiers, comments, and technical documentation in English.
+- Prioritize direct execution for the currently authorized phases. Avoid repetitive planning and unnecessary confirmation requests.
+- Record actual AI assistance, source changes, test results, and unresolved work accurately. Never invent human contributions, production data, or verification evidence.
 
-## Architecture and ownership
+## Architecture and safety
 
-Keep Java, XML, Material, View Binding and one app module. Kotlin DSL is for Gradle only. Use lightweight ViewModels and repositories as needed.
+- Keep Java, XML, Material Design 3, View Binding, one Android app module, lightweight MVVM, repositories, and the existing dependency versions unless a necessary change is justified. Kotlin DSL is for Gradle only.
+- Target SDG 13.1. Never present demo, stale, missing, approximate, or AI-only information as confirmed safe. Keep AI assessment separate from human/trusted incident resolution.
+- Keep the project at RM0. Do not activate billing, add payment methods, use paid products, or deploy/modify production Firebase resources without explicit approval.
+- Keep API secrets, service-account credentials, auth tokens, personal data, production backups, and private photos out of Git and the APK.
+- Preserve all existing Phase 2B–5 work and Git history. Do not push or merge without authorization. Never force-push.
 
-Developer A owns setup, shared models, M01 authentication/profile, M02 map and M03 reporting. Developer B owns M04 AI and M05 alerts/navigation.
+## Verification
 
-Target SDG 13.1. Never present demo, stale, missing or AI-only data as confirmed safe. Keep assessment separate from incident resolution.
-
-## Verification and boundaries
-
-Run gradlew.bat :app:assembleDebug on Windows or ./gradlew :app:assembleDebug on Unix, plus relevant tests. Stay in the requested phase.
-
-Never enable billing or deploy without approval. Keep credentials outside Git and privileged secrets out of the APK. Do not push to GitHub without explicit approval.
+- Check Git status before edits. Run `gradlew.bat :app:assembleDebug` on Windows and relevant unit, emulator, rules, UI, and lint checks. Distinguish test results from unverified external-service behavior.
+- Read `docs/PROJECT_CONTEXT.md`, `docs/PROGRESS.md`, `docs/DATABASE_SCHEMA.md`, and `docs/INTEGRATION_CONTRACT.md` before changing shared contracts.

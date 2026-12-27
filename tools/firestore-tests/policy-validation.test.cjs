@@ -9,8 +9,8 @@ before(async () => { env = await createEnvironment(); });
 after(async () => { if (env) await env.cleanup(); });
 
 const time = Timestamp.fromMillis(1700000000000);
-const profile = () => ({
-  name: "Test", role: "STUDENT", commuteMode: "WALKING",
+const profile = (role = "STUDENT") => ({
+  name: "Test", role, commuteMode: "WALKING",
   subscribedZoneIds: [], createdAt: serverTimestamp()
 });
 const report = (uid, id) => ({
@@ -169,4 +169,15 @@ test("guests can read active public references but cannot read drafts or inactiv
   }
   await assertFails(getDoc(doc(db, "alerts/inactive")));
   await assertFails(getDoc(doc(db, "public_reports/hidden")));
+});
+test("new profile role must match the exact authenticated email domain", async () => {
+  const student = verified(env, "domainStudent", "student@siswa.um.edu.my");
+  const staff = verified(env, "domainStaff", "staff@um.edu.my");
+  const visitor = verified(env, "domainVisitor", "visitor@gmail.com");
+  await assertSucceeds(setDoc(doc(student, "users/domainStudent"), profile("STUDENT")));
+  await assertFails(setDoc(doc(student, "users/studentWrong"), profile("STAFF")));
+  await assertSucceeds(setDoc(doc(staff, "users/domainStaff"), profile("STAFF")));
+  await assertFails(setDoc(doc(staff, "users/staffWrong"), profile("STUDENT")));
+  await assertSucceeds(setDoc(doc(visitor, "users/domainVisitor"), profile("VISITOR")));
+  await assertFails(setDoc(doc(visitor, "users/visitorWrong"), profile("STAFF")));
 });

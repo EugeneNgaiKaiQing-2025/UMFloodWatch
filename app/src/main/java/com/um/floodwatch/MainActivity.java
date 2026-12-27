@@ -16,6 +16,7 @@ import com.um.floodwatch.ui.navigation.NavigationHost;
 import com.um.floodwatch.ui.navigation.WorkspaceDestination;
 
 public final class MainActivity extends AppCompatActivity implements NavigationHost {
+    public static final String EXTRA_OPEN_ALERTS = "open_alerts";
     private static final String STATE_DESTINATION = "selected_destination";
     private ActivityMainBinding binding;
     private WorkspaceDestination selected = WorkspaceDestination.MAP;
@@ -40,6 +41,7 @@ public final class MainActivity extends AppCompatActivity implements NavigationH
                 savedInstanceState.getInt(STATE_DESTINATION, R.id.nav_map));
             if (restored != null) selected = restored;
         }
+        if (getIntent().getBooleanExtra(EXTRA_OPEN_ALERTS, false)) selected = WorkspaceDestination.ALERTS;
         binding.navigationBar.bottomNavigation.setSaveEnabled(false);
         binding.navigationBar.bottomNavigation.setSelectedItemId(selected.itemId);
         binding.navigationBar.bottomNavigation.getMenu().findItem(R.id.nav_incident)
@@ -94,6 +96,12 @@ public final class MainActivity extends AppCompatActivity implements NavigationH
         selected = destination;
     }
 
+    @Override
+    protected void onNewIntent(@NonNull android.content.Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent.getBooleanExtra(EXTRA_OPEN_ALERTS, false)) openDestination(WorkspaceDestination.ALERTS);
+    }
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         outState.putInt(STATE_DESTINATION, selected.itemId);

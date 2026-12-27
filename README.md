@@ -1,17 +1,47 @@
 # UM FloodWatch
 
-WIA2007 Android project for campus flood awareness. The project uses Java, XML, Material and View Binding in one app module.
+UM FloodWatch is a Java/XML Android application for campus flood awareness at Universiti Malaya, aligned with SDG 13.1. It uses one Android app module, Material Design 3, View Binding, Firebase Authentication, Cloud Firestore, MapLibre Native and OpenFreeMap.
+
+## Current implementation
+
+- M01 provides email/password registration and sign-in, anonymous browsing, password reset and verification, profile editing, commute mode, and campus-zone subscriptions.
+- M02 provides an interactive campus map with bundled reference places, optional GPS, report/zone overlays, travel-mode status selection, and UNKNOWN fallback for missing or stale conditions.
+- M03 provides report submission, private owner reports, public/private feeds, local photo preparation, and create-only community feedback. Photos remain local to development devices. No trusted public publisher is deployed.
+- M04 provides a data-based advisory, a cached Open-Meteo rainfall panel, and a local CPU flood-image classifier behind an emulator-only trusted adapter. The classifier is not validated for UM and cannot set incident resolution, road safety, or AI severity.
+- M05 provides an in-app alert feed, foreground-only local notifications, conservative gate alternatives, and offline emergency contact cards with click-to-dial.
+
+See [progress](docs/PROGRESS.md), [final QA](docs/FINAL_QA.md), [testing](docs/TESTING.md), [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md), [demo guide](docs/DEMO_GUIDE.md) and [known limitations](docs/KNOWN_LIMITATIONS.md) for verification and operation notes.
 
 ## Local setup
 
-Open C:/AndroidProjects/UMFloodWatch in Android Studio. Use Android SDK Platform 35 and JDK 21 for the Gradle runtime. Java source compatibility remains 17. Install the SDK through Android Studio if needed.
+Open `C:\AndroidProjects\UMFloodWatch` in Android Studio with JDK 21 and Android SDK Platform 35. Java source compatibility remains 17. Keep `app/google-services.json` and `local.properties` local. They are ignored by Git and must not be committed.
 
-Place the local Firebase configuration at app/google-services.json. Git ignores this file and local.properties. Do not commit credentials or service account keys.
+Build and test the Android app with:
 
-Run the Windows Gradle wrapper with :app:assembleDebug. The debug APK is written to app/build/outputs/apk/debug/. A connected emulator or device can run the app from Android Studio.
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+```
 
-## Phase 2 status
+The standard Debug APK uses the configured Firebase project. The development-only emulator build is selected with `-PlocalFirebaseEmulators=true`. It routes Auth and Firestore to `10.0.2.2` and enables the loopback AI adapter. Do not install emulator builds as production builds.
 
-Google Services, Firebase Authentication and Cloud Firestore are configured. The default Firebase app initialized successfully on the emulator. Firestore production rules currently deny all client access. Review and test future rules locally before changing them. No billing upgrade is authorized.
+## Local emulators and tests
 
-See [project progress](docs/PROGRESS.md), [database schema](docs/DATABASE_SCHEMA.md) and [integration contract](docs/INTEGRATION_CONTRACT.md). The original OneDrive project remains preserved.
+From `tools/firestore-tests`, run `npm ci`, then use `npm run test:baseline`, `npm run test:policy`, `npm run test:validation`, `npm run test:m01`, `npm run test:m02`, `npm run test:m03`, `npm run test:m04`, and `npm run test:performance`. `npm run test:ui` checks navigation and screen behavior on the connected Android Emulator. These commands target Firebase Emulators.
+
+M04 uses Node.js 22+ and Python 3.11 with CPU PyTorch, Transformers and Pillow. Follow [local setup instructions](docs/SETUP_GUIDE.md). Its first model run downloads the pinned open-source weights to the local Hugging Face cache. No API token or payment details are required. The adapter refuses to run without local Auth and Firestore emulator environment variables.
+
+## Data and safety boundaries
+
+All bundled campus status values are UNKNOWN. Map points sourced from OpenStreetMap are approximate references and have not been field-surveyed. A report, rainfall heuristic, or AI-only result never establishes safety. Client apps cannot write authoritative zone status, official alerts, public projections, AI severity, or incident resolution.
+
+The app has no production photo-storage provider, background FCM sender, or trusted publication backend. Local AI and image processing are development-only. Production Firestore rules were deployed in December 2026 after an earlier user approval. Current Phase 6 changes to the local proposed rules have not been deployed. No billing or production data change occurred during this work.
+
+## External services
+
+OpenFreeMap provides the map style, OpenStreetMap provides map/reference data, and Open-Meteo provides non-commercial educational weather data with attribution. No paid Google Maps, hosted AI, Cloudinary account, or payment method is configured.
+## Independent review package
+
+- [Firebase read-only audit](docs/FIREBASE_AUDIT.md)
+- [Current implementation audit](docs/CURRENT_IMPLEMENTATION_AUDIT.md)
+- [Architecture review](docs/ARCHITECTURE_REVIEW.md)
+- [Emulator screenshot index](docs/screenshots/README.md)

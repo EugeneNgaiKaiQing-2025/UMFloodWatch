@@ -1,0 +1,125 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function passwordUser() {
+      return signedIn() && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+
+    function verifiedUser() {
+      return passwordUser() && request.auth.token.email_verified == true;
+    }
+
+    function boundedQuery() {
+      return request.query.limit is int && request.query.limit > 0 && request.query.limit <= 100;
+    }
+
+    function zoneIdValid(id) {
+      return id is string && id.matches('[A-Za-z0-9_-]{1,128}')
+        && exists(/databases/$(database)/documents/campus_zones/$(id));
+    }
+
+    function subscriptionsValid(ids) {
+      return ids is list && ids.size() <= 5 && ids.toSet().size() == ids.size()
+        && (ids.size() < 1 || zoneIdValid(ids[0]))
+        && (ids.size() < 2 || zoneIdValid(ids[1]))
+        && (ids.size() < 3 || zoneIdValid(ids[2]))
+        && (ids.size() < 4 || zoneIdValid(ids[3]))
+        && (ids.size() < 5 || zoneIdValid(ids[4]));
+    }
+
+    function profileValid(d) {
+      let keys = ['name', 'role', 'commuteMode', 'subscribedZoneIds', 'createdAt'];
+      return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+        && d.role in ['STUDENT', 'STAFF', 'VISITOR']
+        && d.commuteMode in ['WALKING', 'DRIVING', 'MOTORCYCLING']
+        && subscriptionsValid(d.subscribedZoneIds)
+        && d.createdAt is timestamp;
+    }
+
+    function reportValid(d, reportId) {
+      let keys = ['userId', 'zoneId', 'incidentType', 'description', 'location',
+        'photoPath', 'reportedSeverity', 'estimatedWaterLevelCm', 'aiSeverity',
+        'aiSummary', 'verificationStatus', 'status', 'createdAt', 'updatedAt'];
+      return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+        && d.userId == request.auth.uid
+        && zoneIdValid(d.zoneId)
+        && d.incidentType in ['FLOOD', 'BLOCKED_ROAD', 'FALLEN_TREE']
+        && d.description is string && d.description.size() > 0 && d.description.size() <= 2000
+        && d.location is latlng
+        && d.photoPath == 'reports/' + request.auth.uid + '/' + reportId + '/photo.jpg'
+        && d.reportedSeverity in ['LOW', 'MEDIUM', 'HIGH']
+        && (d.estimatedWaterLevelCm == null ||
+          (d.estimatedWaterLevelCm is int && d.estimatedWaterLevelCm >= 0))
+        && d.aiSeverity == null && d.aiSummary == null
+        && d.verificationStatus == 'PENDING' && d.status == 'ACTIVE'
+        && d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    function activePublishedReport(reportId) {
+      let privatePath = /databases/$(database)/documents/flood_reports/$(reportId);
+      let publicPath = /databases/$(database)/documents/public_reports/$(reportId);
+      return exists(privatePath) && exists(publicPath)
+        && get(privatePath).data.status == 'ACTIVE'
+        && get(publicPath).data.status == 'ACTIVE'
+        && get(publicPath).data.publicationStatus == 'PUBLISHED';
+    }
+
+    match /users/{uid} {
+      allow get: if passwordUser() && request.auth.uid == uid;
+      allow create: if passwordUser() && request.auth.uid == uid
+        && profileValid(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if passwordUser() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'commuteMode', 'subscribedZoneIds'])
+        && profileValid(request.resource.data);
+    }
+
+    match /campus_zones/{zoneId} {
+      allow get, list: if signedIn();
+    }
+
+    match /flood_reports/{reportId} {
+      allow get: if verifiedUser() && resource.data.userId == request.auth.uid;
+      allow list: if verifiedUser() && boundedQuery() && resource.data.userId == request.auth.uid;
+      allow create: if verifiedUser() && reportValid(request.resource.data, reportId);
+
+      match /votes/{uid} {
+        allow create: if verifiedUser() && request.auth.uid == uid
+          && request.resource.data.keys().hasAll(['voteType', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['voteType', 'createdAt'])
+          && request.resource.data.voteType in ['CONFIRM', 'CLEARED']
+          && request.resource.data.createdAt == request.time
+          && activePublishedReport(reportId);
+      }
+    }
+
+    match /public_reports/{reportId} {
+      allow get: if signedIn() && resource.data.publicationStatus == 'PUBLISHED';
+      allow list: if signedIn() && boundedQuery() && resource.data.publicationStatus == 'PUBLISHED';
+    }
+
+    match /alerts/{alertId} {
+      allow get, list: if signedIn() && resource.data.isActive == true;
+    }
+
+    match /emergency_contacts/{contactId} {
+      allow get, list: if signedIn();
+    }
+
+    match /weather_data/{zoneId} {
+      allow get, list: if signedIn();
+    }
+
+    // All unlisted paths and operations remain denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

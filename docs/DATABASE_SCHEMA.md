@@ -1,45 +1,47 @@
-# Database schema
+# Database schema and access contract
 
-## Scope
+Updated 27 December 2026. Firestore uses Timestamp for time and GeoPoint for coordinates. Field names match `app/src/main/java/com/um/floodwatch/model` and the tested rules.
 
-The team approved the collection structure below for Phase 2 design and validation. Field-level details and transitions remain subject to A/B review. See [Phase 2 review](PHASE2_REVIEW.md) and [integration contract](INTEGRATION_CONTRACT.md).
+## Collections
 
-Document IDs live in the document path. Use Firestore Timestamp for times and GeoPoint for coordinates. Use server timestamps for client-created records and validate against request time. A question mark denotes a required field that may be null.
-
-| Path | Fields |
+| Path | Fields and values |
 | --- | --- |
-| users/{uid} | name, role, commuteMode, subscribedZoneIds: List<String>, createdAt: Timestamp |
-| campus_zones/{zoneId} | name, zoneType, location: GeoPoint, pedestrianStatus, vehicleStatus, isFloodProne: Boolean, latestReportId?, updatedAt: Timestamp, expiresAt: Timestamp? |
-| flood_reports/{reportId} | userId, zoneId, incidentType, description, location: GeoPoint, photoPath, reportedSeverity, estimatedWaterLevelCm: Long?, aiSeverity?, aiSummary?, verificationStatus, status, createdAt: Timestamp, updatedAt: Timestamp |
-| flood_reports/{reportId}/votes/{uid} | voteType, createdAt: Timestamp |
-| public_reports/{reportId} | Proposed fields zoneId, incidentType, reportedSeverity, createdAt: Timestamp, status, publicationStatus |
-| alerts/{alertId} | zoneId, reportId?, title, message, severity, sourceType, alternativeZoneId?, isActive: Boolean, createdAt: Timestamp, expiresAt: Timestamp |
-| emergency_contacts/{contactId} | departmentName, phoneNumber, description |
-| weather_data/{zoneId} | zoneId, rainfallMmLastHour: Double, riskLevel, recordedAt: Timestamp |
+| `users/{uid}` | `name`, `role`, `commuteMode`, `subscribedZoneIds`, immutable `createdAt`. Role STUDENT/STAFF/VISITOR. Commute WALKING/DRIVING/MOTORCYCLING. Up to five unique existing zone IDs. |
+| `campus_zones/{zoneId}` | `name`, `zoneType`, `location` GeoPoint, pedestrian and vehicle status, `isFloodProne`, optional `latestReportId`, `updatedAt`, optional `expiresAt`. Missing/invalid/stale statuses map UNKNOWN. Clients are read-only. |
+| `flood_reports/{reportId}` | Owner-private `userId`, `zoneId`, `incidentType`, `description`, `location` GeoPoint, `photoPath`, `reportedSeverity`, nullable integer `estimatedWaterLevelCm`, nullable `aiSeverity` and `aiSummary`, `verificationStatus`, `status`, `createdAt`, `updatedAt`. |
+| `flood_reports/{reportId}/votes/{uid}` | `voteType` CONFIRM/CLEARED and server `createdAt`. Create-only and one per UID. |
+| `public_reports/{reportId}` | Minimal projection `zoneId`, `incidentType`, `reportedSeverity`, `createdAt`, `status`, `publicationStatus`. Reporter identity, exact location, private description and photo path are excluded. |
+| `alerts/{alertId}` | `zoneId`, optional report/alternative references, `title`, `message`, `severity`, `sourceType`, `isActive`, `createdAt`, `expiresAt`. Client read-only. |
+| `emergency_contacts/{contactId}` | `departmentName`, `phoneNumber`, `description`. Client read-only. The current M05 screen uses offline literals and linked official sources. |
+| `weather_data/{zoneId}` | Existing proposed schema fields are `zoneId`, `rainfallMmLastHour`, `riskLevel`, and `recordedAt`. The app currently fetches Open-Meteo and caches it locally, with no Firestore write. |
 
-All untyped fields are strings. The proposed publicationStatus distinguishes a published projection from an active incident. Confirm this field and the publication process before implementing rules. No private description, identity, exact location or photo is copied to public_reports.
+## Shared enums and lifecycle
 
-## Values and relationships
+- Zone type: GATE, FACULTY, COLLEGE, ROAD, WALKWAY.
+- Zone status: UNKNOWN, SAFE, CAUTION, UNSAFE.
+- Incident type: FLOOD, BLOCKED_ROAD, FALLEN_TREE.
+- User-reported severity and alert severity: LOW, MEDIUM, HIGH.
+- AI verification: PENDING, ANALYZED, REVIEW_REQUIRED, FAILED.
+- Incident status: ACTIVE, RESOLVED. AI or a CLEARED vote cannot resolve an incident.
+- Publication status: PUBLISHED for a trusted, minimized public projection.
 
-- role is self-declared STUDENT, STAFF or VISITOR and never grants authorization. commuteMode is WALKING, DRIVING or MOTORCYCLING.
-- zoneType is proposed as GATE, FACULTY, COLLEGE, ROAD or WALKWAY. Pedestrian and vehicle statuses are UNKNOWN, SAFE, CAUTION or UNSAFE. Driving and motorcycling share vehicleStatus pending review.
-- incidentType is FLOOD, BLOCKED_ROAD or FALLEN_TREE. reportedSeverity, non-null aiSeverity and alert severity are LOW, MEDIUM or HIGH.
-- verificationStatus is PENDING, ANALYZED, REVIEW_REQUIRED or FAILED. Incident status is ACTIVE or RESOLVED. New reports start PENDING and ACTIVE with null AI fields.
-- voteType is CONFIRM or CLEARED. A clearance vote is feedback and does not resolve an incident.
-- sourceType is COMMUNITY_REPORT or WEATHER_RISK. riskLevel is UNKNOWN, LOW, MEDIUM or HIGH. Validate rainfall units and time windows before mapping.
-- References are IDs. Firestore does not enforce foreign keys or cascade deletes. Validate referenced zones and reports in rules or trusted processing as appropriate.
+New client reports must be created by a non-anonymous password user with a verified Auth email on exactly `siswa.um.edu.my` or `um.edu.my`. They begin `verificationStatus=PENDING`, `status=ACTIVE`, `aiSeverity=null`, `aiSummary=null`. The client cannot update or delete a report.
 
-## Access and validation
+`photoPath` has the proposed format `reports/{uid}/{reportId}/photo.jpg`. In the current implementation this path names a compressed file in app-private device storage. It is a local development reference and cannot be fetched across devices. The emulator AI adapter separately stores a private synthetic/development copy under an ignored local directory. Cloud Storage is not provisioned and photos are never copied into public projections.
 
-- Deny by default. Users may read their own profile and update only approved fields. Validate field allowlists, types, lengths, enums and subscription limits. Keep createdAt immutable.
-- Anonymous users may read published public information. Proposed reporting and voting require a non-anonymous account with verified email. Check the authentication provider and email verification explicitly.
-- A reporter may create a private report for their own UID with a valid zone and matching photo path. Require PENDING, ACTIVE and null AI fields. Reject extra fields and client updates or deletes.
-- A user may create one vote at their own UID path for an existing active, published report. Reject overwrites, other UIDs and public vote listing. Validate publication against the public projection. Revocation remains a team decision.
-- Clients may read published projections and permitted reference data. They cannot write zone statuses, AI assessments, incident resolution, public projections, alerts, contacts or weather data. Trusted processing must validate inputs and permissions separately.
-- Proposed photo path is reports/{uid}/{reportId}/photo.jpg. Storage is not provisioned; real uploads remain blocked until an approved solution exists. Do not publish a report with a failed upload. MIME metadata alone cannot establish image validity.
+## Access policy
 
-## Freshness and tests
+Deny by default. Guests may read permitted signed-in reference/public data but cannot read private reports, create reports, vote, or persist profiles/subscriptions. Registered password users can recover only their own profile and update permitted fields. Subscription writes require verified email. New profile role metadata must match the Auth email domain: `siswa.um.edu.my` is STUDENT, `um.edu.my` is STAFF, and other valid domains are VISITOR. Stored role is not an authorization source. Report and vote writes require a verified password identity on one of the two exact UM domains. Verified visitors cannot report or vote. Users can read an existing own vote when the parent report is active and published, but cannot list the votes subcollection. Clients cannot write authoritative zone status, AI fields, public projections, alert records, contacts, weather data or incident resolution.
 
-Missing or expired status is UNKNOWN. Display the last update time. Historical hotspots and AI analysis cannot establish safety. Only verified contacts and coordinates may be used in production. Alert expiry must follow creation, and alternative routes require current evidence.
+Production Firebase rules were deployed after explicit prior approval on 25 December 2026. The current `tools/firestore-tests/firestore.proposed.rules` includes local M01 domain/verification restrictions and a narrowly scoped own-vote get. It differs from the deployed release and has not been deployed. The independent deny-all baseline remains in `tools/firestore-tests/firestore.baseline.rules`.
 
-Test allowed and denied operations with ordinary emulator identities, including anonymous users, cross-user access, forged roles, extra fields, AI field injection, direct resolution, duplicate votes and unpublished reports. Check query constraints against rules and test stale results separately. Candidate indexes are listed in the review and should be confirmed against actual queries.
+## Freshness and privacy
+
+Check `updatedAt`, `expiresAt` and source timestamps before presenting status. Missing, stale or future-dated statuses render UNKNOWN. No empty query, rain heuristic, AI class, report vote or OSM coordinate establishes safety. Restrict personal details, exact coordinates and photos to the owner or an approved trusted processing path.
+## M01 account identity addendum · 27 December 2026
+
+- New account categories derive from exact, case-normalized Firebase Auth email domains. `siswa.um.edu.my` is STUDENT, `um.edu.my` is STAFF, other valid email domains are VISITOR, and an anonymous session is GUEST. No manual role selection or UM SSO integration is used.
+- Guests do not get a persistent profile or subscription. A registered password user may create/recover only their own profile. Unverified users may update permitted name/commute fields. Subscription updates require verified email.
+- Report and vote creation requires a verified password user whose token email domain is exactly `siswa.um.edu.my` or `um.edu.my`. Verified visitors may manage their own profile and subscriptions, and may not report or vote. Staff email conveys no administrative authority.
+- New profile role metadata is constrained to the Auth email domain. The stored role is never an authorization source. Existing profile documents and UIDs are preserved without mass migration. Historic role labels are not trusted for permission checks.
+- These rules describe the local proposed file. Production retains the previously deployed rules and has not received this refinement.

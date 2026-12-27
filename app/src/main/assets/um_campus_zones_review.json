@@ -1,0 +1,37 @@
+{
+  "metadata": {
+    "datasetVersion": 1,
+    "reviewedOn": "2026-12-26",
+    "osmSnapshot": "2026-12-26T05:54:49Z",
+    "coordinateMethod": "OpenStreetMap Overpass out center for ways/relations and exact coordinates for nodes. Polygon/line centers are map markers, not surveyed entrance points.",
+    "officialCampusMap": "https://medicine.um.edu.my/pdf/handbook_ug/2526/Guidebook_MBBS_12062026.pdf#page=28",
+    "attribution": "© OpenStreetMap contributors (ODbL)",
+    "statusPolicy": "All pedestrian and vehicle statuses are UNKNOWN. No hazard, flood history, or safe condition is asserted. isFloodProne=false means this starter dataset has no verified hotspot flag, not that the location is safe or has no historical incidents."
+  },
+  "campusCenter": { "latitude": 3.1243148, "longitude": 101.6500308, "osmType": "relation", "osmId": 4046604 },
+  "campusZones": [
+    { "id": "gate-pj", "name": "P.J. Gate", "zoneType": "GATE", "latitude": 3.1157800, "longitude": 101.6510941, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 992786252 },
+    { "id": "gate-kl", "name": "KL Gate", "zoneType": "GATE", "latitude": 3.1187642, "longitude": 101.6630241, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 992786254 },
+    { "id": "gate-damansara", "name": "Damansara Gate", "zoneType": "GATE", "latitude": 3.1359957, "longitude": 101.6577003, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "node", "osmId": 5382882088 },
+    { "id": "faculty-fsktm", "name": "Faculty of Computer Science & Information Technology (FSKTM)", "zoneType": "FACULTY", "latitude": 3.1284075, "longitude": 101.6504943, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 992791286 },
+    { "id": "college-kk1", "name": "Kolej Kediaman Pertama (KK1)", "zoneType": "COLLEGE", "latitude": 3.1174119, "longitude": 101.6593829, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 1007653223 },
+    { "id": "college-kk2", "name": "Kolej Kediaman Tuanku Bahiyah (KK2)", "zoneType": "COLLEGE", "latitude": 3.1176356, "longitude": 101.6572283, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 1007727371 },
+    { "id": "college-kk3", "name": "Kolej Kediaman Tuanku Kurshiah (KK3)", "zoneType": "COLLEGE", "latitude": 3.1240943, "longitude": 101.6504647, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 1021004515 },
+    { "id": "college-kk4", "name": "Kolej Kediaman Bestari (KK4)", "zoneType": "COLLEGE", "latitude": 3.1250431, "longitude": 101.6493967, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "relation", "osmId": 18004465 },
+    { "id": "college-kk5", "name": "Kolej Kediaman Dayasari (KK5)", "zoneType": "COLLEGE", "latitude": 3.1275159, "longitude": 101.6585124, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 996047856 },
+    { "id": "college-kk6", "name": "Kolej Kediaman Ibnu Sina (KK6)", "zoneType": "COLLEGE", "latitude": 3.1150023, "longitude": 101.6550284, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "relation", "osmId": 13372647 },
+    { "id": "college-kk7", "name": "Kolej Kediaman Za'ba (KK7)", "zoneType": "COLLEGE", "latitude": 3.1262029, "longitude": 101.6506193, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 1162441098 },
+    { "id": "college-kk8", "name": "Kolej Kediaman Kinabalu (KK8)", "zoneType": "COLLEGE", "latitude": 3.1298951, "longitude": 101.6493220, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "relation", "osmId": 16850845 },
+    { "id": "college-kk9", "name": "Kolej Kediaman Tun Syed Zahiruddin (KK9)", "zoneType": "COLLEGE", "latitude": 3.1211905, "longitude": 101.6454484, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "relation", "osmId": 17087779 },
+    { "id": "college-kk10", "name": "Kolej Kediaman Tun Ahmad Zaidi (KK10)", "zoneType": "COLLEGE", "latitude": 3.1311017, "longitude": 101.6503828, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 1031055118 },
+    { "id": "college-kk11", "name": "Kolej Kediaman Raja Ungku Aziz (KK11)", "zoneType": "COLLEGE", "latitude": 3.1295165, "longitude": 101.6608715, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 996669810 },
+    { "id": "college-kk12", "name": "Kolej Kediaman Raja Dr. Nazrin Shah (KK12)", "zoneType": "COLLEGE", "latitude": 3.1254031, "longitude": 101.6606876, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 992786250 },
+    { "id": "college-kk13", "name": "Kolej Kediaman Ke-13 Universiti Malaya (KK13)", "zoneType": "COLLEGE", "latitude": 3.1203465, "longitude": 101.6402973, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "relation", "osmId": 14114109 },
+    { "id": "road-pantai-baharu-kl-gate", "name": "Jalan Pantai Baharu (KL Gate access)", "zoneType": "ROAD", "latitude": 3.1183154, "longitude": 101.6637808, "pedestrianStatus": "UNKNOWN", "vehicleStatus": "UNKNOWN", "isFloodProne": false, "osmType": "way", "osmId": 1216196188 }
+  ],
+  "localLandmarks": [
+    { "id": "landmark-main-library", "name": "Main Library (Perpustakaan Utama)", "category": "LIBRARY", "latitude": 3.1203572, "longitude": 101.6540619, "riskStatus": "UNKNOWN", "osmType": "way", "osmId": 263611204 },
+    { "id": "landmark-dtc", "name": "Dewan Tunku Canselor (DTC)", "category": "HALL", "latitude": 3.1214642, "longitude": 101.6565565, "riskStatus": "UNKNOWN", "osmType": "way", "osmId": 278144675 },
+    { "id": "landmark-varsity-lake", "name": "Varsity Lake (Tasik Varsiti)", "category": "LAKE", "latitude": 3.1192400, "longitude": 101.6574797, "riskStatus": "UNKNOWN", "osmType": "way", "osmId": 278003936 }
+  ]
+}

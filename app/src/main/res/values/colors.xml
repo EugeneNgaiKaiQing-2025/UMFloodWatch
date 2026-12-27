@@ -22,4 +22,12 @@
     <color name="art_line">#ADC7D8</color>
     <color name="art_accent">#1565C0</color>
     <color name="art_accent_soft">#B8D7F3</color>
+    <color name="profile_student_badge_background">#E3F2FD</color>
+    <color name="profile_student_badge_foreground">#0D47A1</color>
+    <color name="profile_staff_badge_background">#EDE7F6</color>
+    <color name="profile_staff_badge_foreground">#4A148C</color>
+    <color name="profile_visitor_badge_background">#EEEEEE</color>
+    <color name="profile_visitor_badge_foreground">#424242</color>
+    <color name="profile_verified_badge_background">#E8F5E9</color>
+    <color name="profile_verified_badge_foreground">#1B5E20</color>
 </resources>

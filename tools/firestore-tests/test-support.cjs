@@ -16,8 +16,9 @@ async function createEnvironment(suite = "policy") {
   });
 }
 
-function verified(env, uid) {
+function verified(env, uid, email = uid + "@siswa.um.edu.my") {
   return env.authenticatedContext(uid, {
+    email,
     email_verified: true,
     firebase: { sign_in_provider: "password" }
   }).firestore();

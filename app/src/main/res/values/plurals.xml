@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="routes_active_report_count">
+        <item quantity="one">%1$d active published report</item>
+        <item quantity="other">%1$d active published reports</item>
+    </plurals>
+    <plurals name="account_resend_countdown">
+        <item quantity="one">Resend available in %1 second</item>
+        <item quantity="other">Resend available in %1 seconds</item>
+    </plurals>
+</resources>

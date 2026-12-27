@@ -1,0 +1,14 @@
+{
+  "name": "um-floodwatch-local-services",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Loopback-only development services for UM FloodWatch emulators",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.cjs",
+    "test": "node --test assessment-policy.test.cjs"
+  },
+  "dependencies": {
+    "firebase-admin": "14.7.0"
+  }
+}

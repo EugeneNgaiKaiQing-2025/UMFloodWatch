@@ -1,6 +1,55 @@
 # Project progress
 
-## Phase 4 · M01 authentication and profile
+> The newest M01 checkpoint is appended at the end of this file. It supersedes earlier same-day M01 test counts and permission notes.
+
+## Phase 6–10 completion checkpoint · 27 December 2026
+
+Following the user's explicit request to continue through Phase 10, completed the independently executable local implementation, regression, performance-check and QA-documentation work for M03–M05. This later checkpoint supersedes earlier Phase 5 notes saying Phase 6 had not begun or that M04/M05 remained untouched. The exact feature boundaries and unresolved requirements remain visible in [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
+
+- M03 now has a validated report form, zone/type/severity inputs, optional local photo capture or selection, metadata-stripped compressed app-private images, owner/public feed tabs, filters, and create-only vote handling. A selected zone writes its Firestore document ID. Fresh-location validation and a distant-location fallback protect the report reference. Shared photo storage, trusted publication and vote aggregation remain unavailable.
+- M04 has a deterministic report/zone advisory, Open-Meteo precipitation display with source and heuristic wording, and a CPU image-model pipeline behind a loopback-only Node adapter. The adapter requires a verified password user, an owned active report and both Firebase emulators. Its integration check uses one synthetic image. No AI severity or safety decision is written. The Android production-connected build does not use this local adapter.
+- M05 has active-alert display, expiry handling, foreground local notifications, status-based gate candidates and source-linked click-to-dial contacts. Remote FCM delivery, road geometry, ETA and guaranteed-safe routing are absent.
+- A small lint cleanup localized route mode labels and fixed the route default through Android resources. The UI smoke harness now checks actual advisory/route wording and uses a read-only package permission query supported on API 37. These fixes did not change production rules.
+- Visual screenshot review found truncated report filters and long Alerts sub-tab labels. Reflowed the filters, shortened the visible Routes/Contacts labels while keeping full accessibility names, and added smoke assertions confirming the report submit button is fully above bottom navigation after scrolling and Driving can be selected in the route-mode menu.
+- Added [TESTING.md](TESTING.md), [FINAL_QA.md](FINAL_QA.md), [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md) and [DEMO_GUIDE.md](DEMO_GUIDE.md). README, setup, project context and the Firestore security review now describe the current local state.
+
+### Final verification
+
+- JDK 21.0.13.1 / Gradle 8.9 `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` passed. The JVM suite passed 21/21. Lint has 0 errors and 11 warnings, comprising eight dependency-version recommendations, one MergeRootFrame suggestion and two surface-background Overdraw notices. Lint emitted existing Kotlin metadata 2.2.0/2.0.0 diagnostics while inspecting MapLibre, then completed successfully.
+- Firestore Emulator baseline 4/4, proposed policy 11/11 and validation 10/10 passed. M01, M02, M03 and M04 Auth/Firestore emulator integration passed 1/1 each. The M04 local policy suite passed 4/4. The emulator-only 100-concurrent-user read check sent 100 requests each to `campus_zones` and `alerts`, with 0 errors. `campus_zones` p50/p95 were 641/647 ms; `alerts` p50/p95 were 612/614 ms. This used the Emulator REST API with an owner token and did not exercise Firestore rules, Android network code or production load.
+- Android UI smoke passed map launch/navigation, report form/feed, advisory/weather, alert tabs, gate options, contacts, marker/list details, location flow/current marker, landscape layout and offline map/list fallback. Screenshot review confirmed readable filter/sub-tab labels, interactive travel-mode selection and the scrolled report submit control clear of bottom navigation. Evidence is in `artifacts/`. The test retained app data. The emulator initially denied fine-location access and the smoke test accepted the runtime prompt, so fine-location is now granted on that emulator. Portrait and network access were restored.
+- Early smoke attempts exposed stale expected text and the removal of `pm check-permission` on API 37. The harness now checks displayed uncertainty/source text and reads permission state from `dumpsys package`. The final smoke passed. No production rules, production documents or billing settings were changed.
+
+The work is on `feature/modules-1-2-3`, uncommitted and unpushed. No production rules deploy, billing change, merge or Phase 11 work occurred. See [FINAL_QA.md](FINAL_QA.md) for outstanding release gates.
+
+## Phase 5 · M02 interactive campus map (AI-assisted draft)
+
+Implemented the MapLibre Native Android map with the OpenFreeMap Liberty style, interactive pan/zoom, responsive portrait/landscape controls, search, walking/driving/motorcycling filters, location permission requested only after the location button is tapped, current-location marker, campus recenter, zone/report selection sheets, profile subscription shortcut and visible map attribution.
+
+Prepared a bundled, reviewable asset with 18 campus zone references and 3 landmarks sourced from an OSM snapshot and cross-checked for names against the UM 2025/2026 campus guidebook. All initial risk states are UNKNOWN. No incident history or synthetic hazards are bundled. No distinct Pantai Gate point was added because the reviewed campus map identifies Pantai Baru Road beside KL Gate but did not confirm a separate Pantai Gate. Object IDs, coordinates, assumptions, import boundary and review items are listed in [Campus zone dataset review](CAMPUS_ZONE_DATASET_REVIEW.md). No production campus data was uploaded.
+
+Connected the screen to allowed Firestore campus_zones, published public_reports, verified owner's private report query and users/{uid} subscription fields. Public report markers do not set authoritative zone statuses. Historical hotspot flags have a separate outline ring. Missing/expired statuses map to UNKNOWN. A removed/invalid remote zone falls back to its local UNKNOWN reference. Guests remain read-only. Temporary commute filters do not modify the saved profile preference.
+
+Added validated-network change callbacks so the offline notice refreshes when connectivity changes. Cached Firestore data is used when available and bundled names/approximate points remain available on first launch. Vector tiles are not bulk downloaded and are not guaranteed to remain offline.
+
+### Phase 5 verification
+
+- JDK 21.0.13.1 and Gradle 8.9. `:app:assembleDebug`, `:app:testDebugUnitTest`, and `:app:lintDebug` succeeded after the final Java/XML changes.
+- Android JVM unit tests: 15/15. The original 11 model tests and 4 new map policy tests passed.
+- Firestore deny-all baseline: 4/4. Proposed policy: 11/11. Validation: 10/10.
+- Existing M01 Auth/Firestore emulator integration: 1/1. M02 Auth/Firestore emulator integration: 1/1. Combined total: 42/42, comprising the 37 existing regression cases and 5 new Phase 5 cases.
+- Android Emulator UI smoke: passed actual Map screen launch, selected Map/Reports/Profile destinations, local zone list and UNKNOWN details, location permission flow, emulator location marker, landscape controls and collapsed legend, offline banner and offline location list. Screenshots are under artifacts/.
+- Android Lint completed with 0 errors and 8 warnings. Five are dependency-version suggestions. The remaining three identify existing navigation/profile layout merge/overdraw opportunities. The current project build versions and unrelated layouts were left unchanged. Lint also emitted Kotlin 2.2 metadata diagnostics while inspecting MapLibre with the current Android Lint toolchain, but lintDebug completed successfully.
+- The local importer created 18 records in the Firestore Emulator only, preserved no pre-existing emulator documents, and kept all statuses UNKNOWN. Its production guard was not bypassed.
+
+The source changes in this phase were AI-assisted. No student-authored contribution is recorded. Under the updated AGENTS.md instructions, the implementation must be reviewed and modified by the student before being treated as assessed work. The assistant can explain the code and review student-authored changes.
+
+### Pending review and safety boundary
+
+The user has not yet reviewed the captured UI or approved the dataset for production. OSM-derived building/road centers are approximate map points, not field-surveyed entrances. Coordinate/name verification with UM/team and explicit production-import approval remain pending. Production Firestore rules were not changed or deployed. No production documents were written. Billing remains Spark. Developer B's M04/M05 were not implemented. Phase 6 did not begin. Phase 5 changes are uncommitted and unpushed on feature/modules-1-2-3.
+
+
+## Phase 4 · M01 authentication and profile (completed)
 
 Implemented Firebase email/password registration and login, anonymous guest access, logout, password reset and verification email, profile creation and name editing, commute preferences and up to five campus zone subscriptions. Profile UI uses XML and View Binding. Account access is separated into a repository and ViewModel. Failed profile creation can be retried after sign-in. The reviewed Firestore rules are deployed to umfloodwatch-5b713. The existing account profile was recovered after deployment.
 
@@ -23,6 +72,33 @@ The installed standard Debug APK connected to production project umfloodwatch-5b
 Earlier progress entries follow.
 # Project progress
 
+## Phase 5 · M02 interactive campus map (AI-assisted draft)
+
+Implemented the MapLibre Native Android map with the OpenFreeMap Liberty style, interactive pan/zoom, responsive portrait/landscape controls, search, walking/driving/motorcycling filters, location permission requested only after the location button is tapped, current-location marker, campus recenter, zone/report selection sheets, profile subscription shortcut and visible map attribution.
+
+Prepared a bundled, reviewable asset with 18 campus zone references and 3 landmarks sourced from an OSM snapshot and cross-checked for names against the UM 2025/2026 campus guidebook. All initial risk states are UNKNOWN. No incident history or synthetic hazards are bundled. No distinct Pantai Gate point was added because the reviewed campus map identifies Pantai Baru Road beside KL Gate but did not confirm a separate Pantai Gate. Object IDs, coordinates, assumptions, import boundary and review items are listed in [Campus zone dataset review](CAMPUS_ZONE_DATASET_REVIEW.md). No production campus data was uploaded.
+
+Connected the screen to allowed Firestore campus_zones, published public_reports, verified owner's private report query and users/{uid} subscription fields. Public report markers do not set authoritative zone statuses. Historical hotspot flags have a separate outline ring. Missing/expired statuses map to UNKNOWN. A removed/invalid remote zone falls back to its local UNKNOWN reference. Guests remain read-only. Temporary commute filters do not modify the saved profile preference.
+
+Added validated-network change callbacks so the offline notice refreshes when connectivity changes. Cached Firestore data is used when available and bundled names/approximate points remain available on first launch. Vector tiles are not bulk downloaded and are not guaranteed to remain offline.
+
+### Phase 5 verification
+
+- JDK 21.0.13.1 and Gradle 8.9. `:app:assembleDebug`, `:app:testDebugUnitTest`, and `:app:lintDebug` succeeded after the final Java/XML changes.
+- Android JVM unit tests: 15/15. The original 11 model tests and 4 new map policy tests passed.
+- Firestore deny-all baseline: 4/4. Proposed policy: 11/11. Validation: 10/10.
+- Existing M01 Auth/Firestore emulator integration: 1/1. M02 Auth/Firestore emulator integration: 1/1. Combined total: 42/42, comprising the 37 existing regression cases and 5 new Phase 5 cases.
+- Android Emulator UI smoke: passed actual Map screen launch, selected Map/Reports/Profile destinations, local zone list and UNKNOWN details, location permission flow, emulator location marker, landscape controls and collapsed legend, offline banner and offline location list. Screenshots are under artifacts/.
+- Android Lint completed with 0 errors and 8 warnings. Five are dependency-version suggestions. The remaining three identify existing navigation/profile layout merge/overdraw opportunities. The current project build versions and unrelated layouts were left unchanged. Lint also emitted Kotlin 2.2 metadata diagnostics while inspecting MapLibre with the current Android Lint toolchain, but lintDebug completed successfully.
+- The local importer created 18 records in the Firestore Emulator only, preserved no pre-existing emulator documents, and kept all statuses UNKNOWN. Its production guard was not bypassed.
+
+The source changes in this phase were AI-assisted. No student-authored contribution is recorded. Under the updated AGENTS.md instructions, the implementation must be reviewed and modified by the student before being treated as assessed work. The assistant can explain the code and review student-authored changes.
+
+### Pending review and safety boundary
+
+The user has not yet reviewed the captured UI or approved the dataset for production. OSM-derived building/road centers are approximate map points, not field-surveyed entrances. Coordinate/name verification with UM/team and explicit production-import approval remain pending. Production Firestore rules were not changed or deployed. No production documents were written. Billing remains Spark. Developer B's M04/M05 were not implemented. Phase 6 did not begin. Phase 5 changes are uncommitted and unpushed on feature/modules-1-2-3.
+
+
 ## Phase 3 · Shared UI and navigation
 
 Implemented the Material 3 day/night theme, palette, typography, spacing, brand and launcher icons, responsive workspace cards and a text-and-colour safety badge. The preview defaults to Unknown with no live safety data.
@@ -37,7 +113,7 @@ Phase 3 implementation and local verification are complete. No billing, producti
 
 Earlier entries record prior Phase 2B work.
 
-## Current implementation
+## Phase 2B implementation checkpoint (historical)
 
 All eight shared Java models and the local proposed Firestore policy are implemented. The independent deny-all baseline remains unchanged. The policy limits profile updates, restricts private reports to verified password owners, validates submissions and one vote per UID, and denies client writes to authoritative collections.
 
@@ -95,3 +171,27 @@ Remaining work is student implementation and A/B review of models and the remain
 ## Phase 3 preparation
 
 The existing integration contract now records the proposed shared Material UI and navigation boundaries. Review the destinations, argument keys, guest access and back behavior with A/B before implementation. Phase 3 code has not started.
+
+## Latest checkpoint — M01 account classification and profile refinement · 27 December 2026
+
+This M01-only refinement preserved the existing Phase 5–10 work. Registration no longer accepts a manually selected role. The shared Java classifier trims input, validates addresses, normalizes the domain case and compares exact domains. SiswaMail maps to STUDENT, `um.edu.my` maps to STAFF, other valid domains map to VISITOR, and anonymous Auth maps to GUEST. The UI does not claim UM SSO.
+
+Registration, login, guest access, reset, profile recovery/editing, commute preference, subscriptions, email verification and logout remain integrated with the existing navigation. The app reloads Firebase user state and forces an ID token refresh before changing the verification UI. Resend cooldown is per UID and survives process restart. Existing UIDs and profile fields are preserved. Recovery creates a profile only when missing. Historic stored role values are not used as authorization and were not migrated.
+
+The local proposed rules bind newly created profile role metadata to Auth email domain. Unverified password users can recover their profile and update allowed name/commute fields. Subscription writes require verified email. Reports and votes require a verified password user on the exact `siswa.um.edu.my` or `um.edu.my` domain. Verified visitors can use profile and subscription features but cannot report or vote. Anonymous guests cannot persist a profile or subscription. Production rules were not modified or deployed.
+
+Final local checks passed with JBR 21.0.13.1 and Gradle 8.9. `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` passed. JVM unit tests passed 25/25. Firestore baseline, proposed policy and validation passed 4/4, 11/11 and 11/11. M01–M04 Auth/Firestore emulator integrations passed 4/4. The Android UI smoke passed. Lint finished with 0 errors and 11 warnings. Existing MapLibre/Kotlin metadata 2.2.0 versus 2.0.0 diagnostics appeared during lint analysis. The UI smoke run preceded the final cooldown plural-resource wording adjustment. The final assembly, unit tests and lint ran after that adjustment.
+
+Emulator accounts used synthetic addresses. No real verification emails, production account writes, production rules deployment, billing changes, commits or pushes occurred. M01 screenshots are in `artifacts/m01-profile-signed-out.png`, `artifacts/m01-registration.png`, `artifacts/m01-registration-student-category.png`, `artifacts/m01-email-verification.png`, `artifacts/m01-profile-verified.png` and `artifacts/m01-profile-session-restored.png`. The local proposed M01 rules need a separate production review and approval. Production email-link completion and a deliberate migration decision for legacy manually selected roles remain outstanding.
+
+Additional latest emulator UI evidence is `artifacts/m01-login.png` and `artifacts/m01-registration-final.png`. The registration image contains the synthetic address `[email redacted]`, which was typed for category display only. No account was submitted or created. A Gboard floating toolbar is visible over the left edge of supporting text in that emulator capture; it is a system overlay rather than an app view.
+
+## Independent technical review checkpoint · 27 December 2026
+
+Completed the local verification rerun on `feature/modules-1-2-3` using Android Studio JBR 21.0.13.1 and Gradle 8.9. `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` passed. The JVM reports show 25/25 tests, and lint reports 11 warnings with 0 errors.
+
+Firestore Emulator results were deny-all baseline 4/4, proposed policy 15/15, validation 11/11, and M01–M04 integration 4/4. The UI smoke script passed its reported launch, navigation, form, advisory, alert, route/contact, location, orientation and offline checks while the emulator app was signed out. The local Emulator load test completed 200 REST reads with 0 errors, and the M04 local assessment-policy unit suite passed 4/4. These are local test results and do not establish production readiness.
+
+The independent review package is in `docs/ARCHITECTURE_REVIEW.md`, `docs/CURRENT_IMPLEMENTATION_AUDIT.md`, `docs/FIREBASE_AUDIT.md`, `docs/TESTING.md` and `docs/screenshots/`. Selected screenshots were refreshed from the successful Emulator smoke run. Account-edit, commute-picker, populated subscription, map-search result, report-detail and post-guest profile screens remain uncaptured.
+
+Firebase Console inspection was read-only. No production data, rules, billing settings or services were changed. The documented production rules file is the last previously verified source snapshot, not a fresh exact export. Local credentials, Firebase configuration, production backups and raw `artifacts/` captures remain excluded from the review package. Commit and remote publication are tracked by the feature-branch history. No Phase 11 work was started.
