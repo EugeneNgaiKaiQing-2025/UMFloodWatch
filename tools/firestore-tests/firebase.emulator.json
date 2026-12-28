@@ -1,6 +1,7 @@
 {
   "firestore": {
-    "rules": "firestore.proposed.rules"
+    "rules": "firestore.proposed.rules",
+    "indexes": "firestore.indexes.json"
   },
   "emulators": {
     "firestore": {

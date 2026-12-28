@@ -52,7 +52,7 @@ public class FirestoreModelCompatibilityTest {
                 "createdAt", time, "updatedAt", time)},
             {"Vote", fields("voteType", "CONFIRM", "createdAt", time)},
             {"PublicReport", fields("zoneId", "zone1", "incidentType", "FLOOD", "reportedSeverity", "LOW",
-                "createdAt", time, "status", "ACTIVE", "publicationStatus", "PUBLISHED")},
+                "createdAt", time, "status", "ACTIVE", "publicationStatus", "PUBLISHED", "confirmCount", 1L, "clearedCount", 0L, "votesUpdatedAt", time)},
             {"Alert", fields("zoneId", "zone1", "reportId", null, "title", "Test", "message", "Synthetic",
                 "severity", "LOW", "sourceType", "COMMUNITY_REPORT", "alternativeZoneId", null,
                 "isActive", true, "createdAt", time, "expiresAt", time)},

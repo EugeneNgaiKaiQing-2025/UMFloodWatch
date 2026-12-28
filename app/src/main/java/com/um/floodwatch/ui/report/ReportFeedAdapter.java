@@ -41,6 +41,8 @@ public final class ReportFeedAdapter extends RecyclerView.Adapter<ReportFeedAdap
                     && Objects.equals(oldItem.incidentType, newItem.incidentType) && Objects.equals(oldItem.severity, newItem.severity)
                     && Objects.equals(oldItem.status, newItem.status) && Objects.equals(oldItem.verificationStatus, newItem.verificationStatus)
                     && Objects.equals(oldItem.createdAt, newItem.createdAt) && Objects.equals(oldItem.description, newItem.description)
+                    && oldItem.confirmCount == newItem.confirmCount && oldItem.clearedCount == newItem.clearedCount
+                    && oldItem.voteTotalsAvailable == newItem.voteTotalsAvailable
                     && oldItem.publicProjection == newItem.publicProjection && Objects.equals(oldUid, currentUid) && oldCanVote == canVote;
             }
         });
@@ -68,6 +70,10 @@ public final class ReportFeedAdapter extends RecyclerView.Adapter<ReportFeedAdap
             : holder.binding.getRoot().getContext().getString(R.string.report_assessment_format, item.verificationStatus);
         holder.binding.reportStatus.setText(verification);
         boolean active = "ACTIVE".equals(item.status);
+        holder.binding.voteSummary.setVisibility(item.publicProjection && item.voteTotalsAvailable
+            && com.um.floodwatch.BuildConfig.USE_FIREBASE_EMULATORS ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (item.publicProjection) holder.binding.voteSummary.setText(holder.binding.getRoot().getContext().getString(
+            R.string.report_vote_summary_format, item.confirmCount, item.clearedCount));
         holder.binding.voteActions.setVisibility(item.publicProjection && votingAllowed && active ? android.view.View.VISIBLE : android.view.View.GONE);
         holder.binding.confirmButton.setText(R.string.report_confirm_vote);
         holder.binding.clearedButton.setText(R.string.report_cleared_vote);

@@ -1,6 +1,6 @@
 # Integration contract
 
-Updated 27 December 2026. The user currently owns M01–M05. Prior Developer A/Developer B responsibilities are historical. Preserve previous teammate work and recorded contributions.
+Updated 28 December 2026. The user currently owns M01–M05. Prior Developer A/Developer B responsibilities are historical. Preserve previous teammate work and recorded contributions.
 
 ## Architecture and screen boundaries
 
@@ -10,8 +10,8 @@ Updated 27 December 2026. The user currently owns M01–M05. Prior Developer A/D
 | --- | --- | --- | --- |
 | M01 Auth/profile | `users/{uid}`, permitted zone references | Own profile fields only | Firebase Authentication establishes identity. New profile category follows exact email domain. Stored role is metadata and never grants authority. |
 | M02 map | `campus_zones`, published `public_reports`, own subscriptions | None to authoritative risk data | Missing, stale and unrecognized conditions render UNKNOWN. Bundled coordinates are references only. |
-| M03 reporting | Zones, own `flood_reports`, published public reports and own vote | New owner-private report and one vote at own path | New report starts PENDING and ACTIVE with null AI fields. Local photo path is development-only. |
-| M04 AI/advisory | Owner report/photo in local emulator adapter; public reports; Open-Meteo | Emulator adapter updates only verification status, summary and null AI severity | No production model service, public publisher, authoritative zone write or incident resolution. |
+| M03 reporting | Zones, own `flood_reports`, published public reports and own vote | New owner-private report and one vote at own path | New report starts PENDING and ACTIVE with null AI fields. Photo is stored app-private first. In Emulator builds, the owner can submit it to the local adapter. |
+| M04 AI/advisory | Owner report/photo in local emulator adapter; public reports; Open-Meteo | Emulator adapter updates only verification status, summary and null AI severity. Local moderator token can publish a minimized projection, resolve a report with source/reason, and set a zone to UNKNOWN/CAUTION/UNSAFE with expiry. | No production model service, moderation identity system, authoritative production zone writer or production incident resolution. AI cannot publish, resolve or set SAFE. |
 | M05 alerts | Active alerts, zones, public active reports, own subscription profile | Local read/unread preferences only | Android notification is foreground-only. `ACTION_DIAL` leaves confirmation to the user. |
 
 ## Shared paths and values
@@ -21,6 +21,7 @@ Updated 27 December 2026. The user currently owns M01–M05. Prior Developer A/D
 - `flood_reports/{reportId}` is private to the owner. Incident types are FLOOD, BLOCKED_ROAD and FALLEN_TREE. Reported severity is LOW, MEDIUM or HIGH. `estimatedWaterLevelCm` is optional and applies only to FLOOD. `verificationStatus` is PENDING, ANALYZED, REVIEW_REQUIRED or FAILED. Incident `status` is ACTIVE or RESOLVED.
 - `flood_reports/{reportId}/votes/{uid}` uses one create-only vote, CONFIRM or CLEARED. A vote is feedback, never an incident resolution.
 - `public_reports/{reportId}` is a minimized published projection. It omits reporter identity, private description, exact location and photo path. Only a future trusted publisher may create it.
+- `public_reports/{reportId}` may also contain server-maintained `confirmCount`, `clearedCount`, and `votesUpdatedAt`. Client writes to these totals are forbidden. The local Emulator adapter recomputes totals from create-only votes after a verified member requests aggregation.
 - `alerts/{alertId}` has source, zone, optional report and alternative zone references, expiry and active state. Clients do not create official alerts.
 - `emergency_contacts/{contactId}` and `weather_data/{zoneId}` are authoritative shared collections, read-only to clients. Current Open-Meteo weather is fetched and cached locally rather than written to `weather_data`.
 
@@ -31,17 +32,32 @@ Full fields and local rules are in [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). The
 1. A verified UM student or staff password account chooses a zone/type/severity, enters a description, and captures/selects a photo.
 2. The app corrects supported EXIF orientation, removes metadata by JPEG re-encoding, and caps the development image at 2 MB in app-private files.
 3. The app creates the owner's `flood_reports/{reportId}` document with a matching private `photoPath`, PENDING, ACTIVE, null `aiSeverity` and `aiSummary`, and server timestamps. Duplicate in-flight submissions are stopped and recent similar owner reports are warned about.
-4. In emulator mode only, the trusted local adapter checks the verified token, owner UID and report state, sends bytes to the local model, and writes only `verificationStatus`, `aiSummary`, null `aiSeverity` and `updatedAt`.
+4. In Emulator mode only, the user explicitly starts assessment from the owner report detail. The Android client sends the private JPEG and Firebase ID token to the local adapter. The adapter checks the verified token, owner UID and report state, strips image metadata, stores a private development copy, sends bytes to the local model, and writes only `verificationStatus`, `aiSummary`, null `aiSeverity` and `updatedAt`.
 5. AI can produce ANALYZED or REVIEW_REQUIRED, or FAILED on service errors. It cannot estimate water depth, publish reports, resolve incidents or set zone status.
-6. A future reviewed trusted process would create a sanitized `public_reports` projection and maintain incident/zone status independently. That process is not implemented or deployed.
+6. A shell-token-protected local moderator endpoint can create a sanitized `public_reports` projection and corresponding expiring local alert. A separate action can resolve an incident with a reason and HTTPS source, and a zone review can set UNKNOWN, CAUTION or UNSAFE with an expiry. The local tool refuses SAFE. This is an Emulator-only testable flow and is not a production moderation service.
 
-A local image path and model service do not provide cross-device production photo access. Do not interpret a private report as published.
+A local image path and model service do not provide cross-device production photo access. The optional private Cloudinary adapter has only mock-HTTP test coverage and is not configured. Do not interpret an AI-assessed private report as published.
+
+## Emulator-only trusted backend endpoints
+
+`tools/local-services/server.cjs` refuses startup unless Firestore is exactly `127.0.0.1:8080` and Auth is exactly `127.0.0.1:9099`. Its model URL must also be HTTP loopback, and the server binds only to `127.0.0.1`. The Android Emulator reaches it through `10.0.2.2:8787`. The Android client calls the report-photo POST and GET routes and the vote-aggregation route only in a Debug build with Firebase Emulator routing enabled.
+
+| Route | Caller and effect |
+| --- | --- |
+| `POST /v1/reports/{reportId}/photo` | Verified owner token. Accepts a bounded JPEG, strips metadata, stores a private development copy, then invokes the local model and updates only assessment status/summary and `updatedAt`. `aiSeverity` remains null. |
+| `GET /v1/reports/{reportId}/photo` | Verified owner, or verified UM member after publication. Returns private no-store bytes through the adapter. Anonymous users and other callers are denied. |
+| `POST /v1/reports/{reportId}/aggregate-votes` | Verified UM member with an existing create-only vote on an active published report. Recomputes the public count fields through the Emulator Admin SDK. |
+| `POST /v1/moderation/reports/{reportId}/publish` | Local operator with `FLOODWATCH_LOCAL_MODERATOR_TOKEN`, a review reason and HTTPS source. Creates a minimized public projection, private publication-review record and matching expiring local alert. |
+| `POST /v1/moderation/reports/{reportId}/resolve` | Local operator token plus a review reason and HTTPS source. Resolves the source report and deactivates its local alert. |
+| `POST /v1/moderation/zones/{zoneId}/status` | Local operator token plus review reason/source/expiry. Accepts UNKNOWN, CAUTION or UNSAFE, and refuses SAFE. |
+
+The token and Emulator Admin access are server-process-only. The client has neither. This is a testable local workflow, not deployed moderation or production authority.
 
 ## Rule and query boundary
 
 The deployed production rules are from the previously approved release. The local proposed rules add M01 profile/domain and verification restrictions plus a narrowly scoped get of an existing own vote for an active published report, with no list, update or delete. This newer source has passed local rules tests but has not been deployed.
 
-Private list reads require owner-constrained queries and a limit of 1–100. Public report queries constrain `publicationStatus == PUBLISHED` and are bounded. Alerts are bounded and filtered for active/expiry state in the app. No client can mutate AI fields, authoritative campus status, public projection, official alerts, contacts, weather or resolution status.
+Private list reads require owner-constrained queries and a limit of 1–100. Public report queries constrain `publicationStatus == PUBLISHED` and are bounded. Alerts are bounded and filtered for active/expiry state in the app. No client can mutate AI fields, authoritative campus status, public projection or vote totals, official alerts, contacts, weather or resolution status. The development backend's server credentials are not shipped in the APK and its Admin writes are restricted to Emulator use.
 
 ## Notification and alternatives boundary
 
@@ -49,15 +65,15 @@ Firestore alert records are visible in-app. Android notifications are local, for
 
 ## Unresolved dependencies
 
-- Private cloud photo storage with controlled access and an authorized upload/signing boundary
-- Production trusted AI moderation and sanitized public publication
+- Production private photo storage with controlled access and an authorized upload/signing boundary
+- Production trusted AI moderation and sanitized public publication. The implemented local moderation workflow is Emulator-only and uses a development token rather than institutional moderator identity.
 - Human/trusted incident resolution and authoritative zone-status ownership
 - FCM token handling and a trusted remote sender
 - Field verification of campus entrances, risk data and emergency contacts
 - UM-specific validation of the selected flood-image model
 - Controlled client/UI load testing and fuller offline cache tests
 
-No billing, production rules deployment or production dataset write is included in the current Phase 6–10 work.
+No billing, production rules deployment or production dataset write is included in the current Phase 6–10 work. The local Firestore index manifest is empty because the current query shapes use single-field filters; this manifest was not deployed.
 ## M01 account identity and permission addendum · 27 December 2026
 
 `AccountClassification` is the client display/category source. Firestore independently evaluates Auth provider, `request.auth.token.email`, and `email_verified`. New profile roles must match an exact primary UM domain or VISITOR. `role` remains descriptive and immutable to clients. A missing profile can be recovered on the same UID without replacing an existing profile. Unverified password users can recover and update permitted basic fields. Verified email is required for subscription writes. Reporting and voting require a verified UM student/staff account. Guests have no persistent profile or subscriptions. Existing legacy profiles remain intact and are not mass migrated.

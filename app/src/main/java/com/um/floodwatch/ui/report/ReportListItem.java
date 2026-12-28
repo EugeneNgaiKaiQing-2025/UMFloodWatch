@@ -13,10 +13,14 @@ public final class ReportListItem {
     public final Timestamp createdAt;
     public final String description;
     public final boolean publicProjection;
+    public final int confirmCount;
+    public final int clearedCount;
+    public final boolean voteTotalsAvailable;
 
     public ReportListItem(String id, String zoneId, String zoneName, String incidentType,
                           String severity, String status, String verificationStatus,
-                          Timestamp createdAt, String description, boolean publicProjection) {
+                          Timestamp createdAt, String description, boolean publicProjection,
+                          int confirmCount, int clearedCount, boolean voteTotalsAvailable) {
         this.id = id;
         this.zoneId = zoneId;
         this.zoneName = zoneName;
@@ -27,5 +31,8 @@ public final class ReportListItem {
         this.createdAt = createdAt;
         this.description = description;
         this.publicProjection = publicProjection;
+        this.confirmCount = confirmCount;
+        this.clearedCount = clearedCount;
+        this.voteTotalsAvailable = voteTotalsAvailable;
     }
 }

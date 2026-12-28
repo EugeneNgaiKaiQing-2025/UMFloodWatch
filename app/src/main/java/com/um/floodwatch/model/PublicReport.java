@@ -9,6 +9,9 @@ public class PublicReport {
     public Timestamp createdAt;
     public String status;
     public String publicationStatus;
+    public Long confirmCount;
+    public Long clearedCount;
+    public Timestamp votesUpdatedAt;
 
     public PublicReport() {}
 }

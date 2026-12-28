@@ -1,40 +1,61 @@
-# Local M03 photo and M04 model services
+# Local trusted services
 
-These services are a development-only, zero-cost path. The Node process binds to `127.0.0.1`, refuses to start unless both Firebase Authentication and Firestore emulator host variables are set, and never accepts production Firebase configuration. Photos are kept under the ignored `data/private_reports/` directory. Nothing uploads photos to Cloudinary, a public URL, or a hosted AI service.
+These services are for controlled development against Firebase Authentication and Cloud Firestore Emulators. `server.cjs` requires the exact local Auth endpoint `127.0.0.1:9099`, the exact local Firestore endpoint `127.0.0.1:8080`, an HTTP loopback model URL, and binds to `127.0.0.1`. It refuses remote endpoints. Do not expose the port to a LAN or deploy this server.
 
-## Requirements
+## Runtime
 
-- Node.js 22 or newer
-- Python 3.11 (not currently installed in the inspected workstation)
-- Firebase Auth and Firestore emulators on ports 9099 and 8080
-- About 372 MB for the model weights and additional free disk/cache space. The model repository contains other large checkpoints, but the loader pins the single selected revision and does not fetch those checkpoints.
+- Node.js 22 or newer.
+- Python 3.11 with the pinned dependencies in `requirements.txt` to run the actual CPU image model.
+- The Firebase Auth and Firestore Emulators from `tools/firestore-tests`.
 
-## Start the model process
+The image assessment service is a local CPU model. Its binary image class is an assistive signal only. It does not assign severity, confirm the location, estimate water depth, resolve incidents or establish route safety.
 
-```powershell
-Set-Location C:\AndroidProjects\UMFloodWatch\tools\local-services
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe model_service.py
-```
+## Start the emulator workflow
 
-The first start downloads the public Apache-2.0 `prithivMLmods/Flood-Image-Detection` weights to the local Hugging Face cache. Image bytes are sent only to `127.0.0.1:8788`. It is a binary image classifier and cannot estimate water depth or establish a road condition. Its model-card benchmark is not independently reproduced here and does not validate UM campus performance.
-
-## Start the emulator-only trusted adapter
-
-In a second terminal, after starting both Firebase emulators:
+From the repository root, start all three local services with one command:
 
 ```powershell
-Set-Location C:\AndroidProjects\UMFloodWatch\tools\local-services
-$env:FIRESTORE_EMULATOR_HOST='127.0.0.1:8080'
-$env:FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099'
-$env:GCLOUD_PROJECT='umfloodwatch-5b713'
-npm install
-npm start
+.\tools\local-services\start-local-services.ps1
 ```
 
-The Android emulator build must use `-PlocalFirebaseEmulators=true`. The app submits compressed JPEG bytes to `10.0.2.2:8787`; the adapter verifies an authenticated, email-verified Firebase Emulator ID token, confirms report ownership, stores a private local copy, calls the local model, and records only `verificationStatus`, `aiSummary`, and null `aiSeverity` in the emulator. It never publishes `public_reports`, resolves incidents, or writes zone safety status. Production app builds do not call this endpoint.
+The script starts Auth/Firestore Emulators, waits for their ports, starts the pinned CPU model, verifies its revision, and then starts the loopback adapter. It requires the Firebase CLI installed by `npm ci`, the Python 3.11 virtual environment, and the model weights in the Hugging Face cache. The first model startup may need network access to fetch the pinned public weights. Ports 8080, 9099, 8788 and 8787 must be available. The script refuses to take over existing listeners.
 
-## Limits
+To check local prerequisites without starting anything:
 
-This adapter is not an internet-accessible backend and is not production storage, AI, or moderation infrastructure. It is unavailable to users on other devices and is not deployed. Model service failure records `FAILED`; retry is available for a later M04 attempt. A real production workflow would require a separately reviewed trusted backend and secure private image storage. No Cloudinary credentials or account are configured.
+```powershell
+.\tools\local-services\start-local-services.ps1 -CheckOnly
+```
+
+To stop only the service process trees recorded by the startup script:
+
+```powershell
+.\tools\local-services\stop-local-services.ps1
+```
+
+Logs and PID state are written under the ignored `tools/local-services/data/local-dev-run` directory. To enable local moderation, set `FLOODWATCH_LOCAL_MODERATOR_TOKEN` to a fresh random value of at least 32 characters in the same terminal before starting. The token is inherited by the server process and is not printed or written into those runtime files.
+
+For a manual setup, start Auth and Firestore Emulators from `tools/firestore-tests` using `firebase.m02-emulator.json`, start `model_service.py` with the Python 3.11 environment, then start `server.cjs` with the exact local host variables shown above. The Android Emulator reaches the adapter at `10.0.2.2:8787`. The backend itself binds to `127.0.0.1:8787`.
+
+Use `npm test` in this folder for deterministic assessment-policy, image-sanitization and storage-adapter tests. Use `npm run test:backend` in `tools/firestore-tests` for the Auth/Firestore Emulator workflow test.
+
+## Image storage
+
+The default `FLOODWATCH_STORAGE_DRIVER=local` stores a private development copy under the ignored `tools/local-services/data/private_reports` directory. This supports authorized processing and retrieval from the same running development machine. It is not shared across machines.
+
+An optional Cloudinary adapter is implemented for an authenticated, server-side, cross-device image flow. It uploads assets with Cloudinary's `authenticated` delivery type and returns them only through the authenticated local backend. The API secret stays in the backend process environment and is never placed in Android resources, `BuildConfig`, or the APK. The backend does not make photo URLs public. Set `FLOODWATCH_STORAGE_DRIVER=cloudinary`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` only after creating a Cloudinary account and reviewing the current free-plan usage limit. Do not put credentials in a committed `.env` file. Cloudinary Free is currently listed as no-card with a monthly credit allowance. The allowance is shared by storage, transformations and delivery, so it is not unlimited. This project has not connected or exercised a Cloudinary account.
+
+Firebase Cloud Storage is not used because the current Firebase plan/requirements do not include Blaze billing. No billing or card should be enabled.
+
+## Local review and moderation
+
+Only a local operator with the shell token may publish a report, resolve it with a source URL, or update a campus zone to `UNKNOWN`, `CAUTION`, or `UNSAFE` with a reason and expiry. The local tool deliberately cannot promote a zone to `SAFE`. These operations are local demonstration controls, not a production moderation system. Example commands are:
+
+- `node moderate.cjs publish <reportId> "review reason of at least 20 characters" "<official source URL>"`
+- `node moderate.cjs resolve <reportId> "review reason of at least 20 characters" "<official source URL>"`
+- `node moderate.cjs zone <zoneId> CAUTION UNKNOWN "review reason of at least 20 characters" "<official source URL>" 60`
+
+The moderation token is not a Firebase credential. It is a local development secret and must not be committed or pasted into chat. Publication requires a reason and HTTPS source and records a private review document. The service creates a minimized `public_reports` projection and an expiring alert. Vote totals are recomputed from create-only vote documents after a verified member vote. The service does not automatically resolve incidents, trust an AI prediction as proof, or mark a location safe.
+
+## Remaining external setup
+
+The Cloudinary code is implemented and tested with a mock HTTP adapter, but no Cloudinary account or credentials were provided. Until the user configures a free account and sets server-only environment variables, local file storage remains active and photos do not sync across developer machines. Production hosting, Firestore rules/indexes deployment, FCM credentials and real-user delivery remain outside this local emulator service.

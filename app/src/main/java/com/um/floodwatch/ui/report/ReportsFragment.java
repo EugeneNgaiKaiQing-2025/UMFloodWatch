@@ -190,9 +190,13 @@ public final class ReportsFragment extends Fragment {
         String severity = value(doc.getString("reportedSeverity"), "UNKNOWN");
         String status = value(doc.getString("status"), "UNKNOWN");
         String verification = doc.getString("verificationStatus");
+        Long confirmCount = doc.getLong("confirmCount");
+        Long clearedCount = doc.getLong("clearedCount");
         return new ReportListItem(doc.getId(), zoneId, zoneNames.getOrDefault(zoneId, value(zoneId, "Unknown zone")),
             type, severity, status, verification, doc.getTimestamp("createdAt"),
-            mine ? doc.getString("description") : null, !mine);
+            mine ? doc.getString("description") : null, !mine,
+            confirmCount == null ? 0 : confirmCount.intValue(), clearedCount == null ? 0 : clearedCount.intValue(),
+            doc.getTimestamp("votesUpdatedAt") != null);
     }
 
     private String value(String current, String fallback) { return current == null ? fallback : current; }
@@ -296,8 +300,35 @@ public final class ReportsFragment extends Fragment {
                     });
             });
         }
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (com.um.floodwatch.BuildConfig.DEBUG && com.um.floodwatch.BuildConfig.USE_FIREBASE_EMULATORS
+            && currentUser != null && !currentUser.isAnonymous()) {
+            builder.setNegativeButton(R.string.report_photo_view, (dialog, which) -> showPhoto(item, currentUser));
+        }
         builder.show();
     }
+
+    private void showPhoto(ReportListItem item, FirebaseUser user) {
+        new LocalBackendClient().loadPhoto(user, item.id, bitmap -> {
+            if (!isAdded()) { if (bitmap != null) bitmap.recycle(); return; }
+            if (bitmap == null) {
+                android.widget.Toast.makeText(requireContext(), R.string.report_photo_unavailable, android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            android.widget.ImageView image = new android.widget.ImageView(requireContext());
+            int size = (int) (320 * getResources().getDisplayMetrics().density);
+            image.setLayoutParams(new android.view.ViewGroup.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, size));
+            image.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+            image.setAdjustViewBounds(true);
+            image.setContentDescription(getString(R.string.report_photo_accessibility));
+            image.setImageBitmap(bitmap);
+            new AlertDialog.Builder(requireContext()).setTitle(R.string.report_photo_view)
+                .setView(image).setMessage(R.string.report_photo_accessibility)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> bitmap.recycle()).show();
+        });
+    }
+
     private void submitVote(ReportListItem item, String voteType) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null || user.isAnonymous()) {
@@ -311,6 +342,9 @@ public final class ReportsFragment extends Fragment {
         }
         repository.vote(item.id, user.getUid(), voteType).addOnSuccessListener(unused -> {
             getVoteStore().edit().putString(user.getUid() + "_" + item.id, voteType).apply();
+            if (com.um.floodwatch.BuildConfig.DEBUG && com.um.floodwatch.BuildConfig.USE_FIREBASE_EMULATORS) {
+                new LocalBackendClient().aggregateVotes(user, item.id, ignored -> {});
+            }
             if (binding != null) android.widget.Toast.makeText(requireContext(), getString(R.string.report_vote_success, voteType), android.widget.Toast.LENGTH_LONG).show();
         }).addOnFailureListener(error -> {
             if (binding != null) android.widget.Toast.makeText(requireContext(), R.string.report_vote_failed, android.widget.Toast.LENGTH_LONG).show();

@@ -14,6 +14,9 @@
         <TextView android:id="@+id/report_status" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="4dp"
             android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.UM.Body" />
+        <TextView android:id="@+id/vote_summary" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="4dp"
+            android:visibility="gone" android:textAppearance="@style/TextAppearance.UM.Body" />
         <LinearLayout android:id="@+id/vote_actions" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="horizontal">
             <com.google.android.material.button.MaterialButton android:id="@+id/confirm_button"
