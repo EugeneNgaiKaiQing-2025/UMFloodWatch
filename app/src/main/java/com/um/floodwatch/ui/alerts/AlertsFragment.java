@@ -323,9 +323,11 @@ public final class AlertsFragment extends Fragment {
 
     private void buildContacts() {
         addContact(getString(R.string.contact_security), "03-7967 7777", getString(R.string.contact_security_description), "https://portal.um.edu.my/info/emergency-hotline");
-        addContact(getString(R.string.contact_security), "03-7967 7070", getString(R.string.contact_security_description), "https://www.um.edu.my/office-directory-services");
-        addContact(getString(R.string.contact_facilities), "03-7967 7707", getString(R.string.contact_facilities_description), "https://www.um.edu.my/office-directory-services");
-        addContact(getString(R.string.contact_emergency), "999", getString(R.string.contact_emergency_description), "https://hep.um.edu.my/hotlines");
+        addContact(getString(R.string.contact_security_hotline), "03-7967 7070", getString(R.string.contact_security_description), "https://registrar.um.edu.my/security-office");
+        addContact(getString(R.string.contact_clinic), "03-7967 3212", getString(R.string.contact_clinic_description), "https://portal.um.edu.my/info/emergency-hotline");
+        addContact(getString(R.string.contact_ummc), "03-7949 2898", getString(R.string.contact_ummc_description), "https://portal.um.edu.my/info/emergency-hotline");
+        addContact(getString(R.string.contact_ummc), "03-7949 2190", getString(R.string.contact_ummc_description), "https://portal.um.edu.my/info/emergency-hotline");
+        addContact(getString(R.string.contact_emergency), "999", getString(R.string.contact_emergency_description), "https://www.malaysia.gov.my/en/topics/mers-999-emergency-line");
         TextView note = new TextView(requireContext()); note.setText(R.string.contact_dial_note); note.setPadding(0, 12, 0, 12);
         binding.contactList.addView(note);
     }
@@ -339,7 +341,7 @@ public final class AlertsFragment extends Fragment {
         TextView phone = new TextView(requireContext()); phone.setText(number); phone.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge);
         TextView details = new TextView(requireContext()); details.setText(description); details.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
         TextView sourceView = new TextView(requireContext());
-        String sourceLabel = getString(R.string.contact_source_checked, "2026-12-27");
+        String sourceLabel = getString(R.string.contact_source_checked, "2026-12-28");
         android.text.SpannableString sourceText = new android.text.SpannableString(sourceLabel);
         sourceText.setSpan(new android.text.style.URLSpan(source), 0, sourceText.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sourceView.setText(sourceText); sourceView.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());

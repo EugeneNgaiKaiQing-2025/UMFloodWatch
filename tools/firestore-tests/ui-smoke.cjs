@@ -141,21 +141,38 @@ function wait(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
   capture('phase8-gate-options.png');
   tapNode(n => n['resource-id'] === 'com.um.floodwatch:id/tab_contacts', 'emergency contacts tab');
   await wait(700);
-  const contactsUi = dumpUi();
-  if (!contactsUi.includes('03-7967 7777') || !contactsUi.includes('999'))
-    throw new Error('Verified emergency contact cards were not visible');
+  let contactsUi = dumpUi();
+  if (!contactsUi.includes('03-7967 7777'))
+    throw new Error('UM Security contact was not visible at the top of the contacts list');
+  for (let attempt = 0; attempt < 6 && !contactsUi.includes('999'); attempt++) {
+    const panel = nodes(contactsUi).find(n => n['resource-id'] === 'com.um.floodwatch:id/contacts_panel');
+    const bounds = panel && panel.bounds.match(/\[(\d+),(\d+)\]\[(\d+),(\d+)\]/);
+    if (!bounds) throw new Error('Emergency contacts scroll container was not visible');
+    const x = Math.round((Number(bounds[1]) + Number(bounds[3])) / 2);
+    const top = Number(bounds[2]) + 100;
+    const bottom = Number(bounds[4]) - 120;
+    command(['shell', 'input', 'swipe', String(x), String(bottom), String(x), String(top), '500']);
+    await wait(500);
+    contactsUi = dumpUi();
+  }
+  if (!contactsUi.includes('999')) throw new Error('Malaysia emergency number was not reachable in the scrollable contacts list');
   capture('phase8-emergency-contacts.png');
   evidence.push('Gate options and emergency contacts opened with unknown-state warnings and click-to-dial controls');
 
   await tapNavigation('nav_map', 'Map navigation before marker checks');
 
   command(['shell', 'input', 'tap', '560', '1227']);
-  await wait(800);
-  const markerUi = dumpUi();
-  if (!markerUi.includes('Walk status: Unknown') || !markerUi.includes('Bundled campus reference'))
+  let markerUi = '';
+  for (let attempt = 0; attempt < 6; attempt++) {
+    markerUi = dumpUi();
+    if (markerUi.includes('Walk status: Unknown')
+        && markerUi.includes('Current status unavailable')) break;
+    await wait(700);
+  }
+  if (!markerUi.includes('Walk status: Unknown') || !markerUi.includes('Current status unavailable'))
     throw new Error('A visible campus marker did not open its UNKNOWN reference detail');
   capture('phase10-marker-details.png');
-  evidence.push('Visible map marker opened its zone detail with UNKNOWN status and local-source label');
+  evidence.push('Visible map marker opened its zone detail with UNKNOWN status and a clear current-status message');
   command(['shell', 'input', 'keyevent', '4']);
   await wait(500);
 

@@ -1,6 +1,6 @@
 # Emulator screenshot index
 
-These sanitized review images were copied from the existing Android Emulator evidence under **artifacts/**. No production Firebase Console screens or user documents are included. Screens that show an authenticated profile or verification state use synthetic emulator accounts only.
+Updated 28 December 2026. M02–M05 screenshots were refreshed from the successful signed-out Pixel 9 Emulator smoke run in **artifacts/**. The location-permission capture is retained from the earlier emulator permission test because permission was already granted on this run. No production Firebase Console screens or user documents are included. Screens that show an authenticated profile or verification state use synthetic emulator accounts only.
 
 | File | Screen | Data note |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ These sanitized review images were copied from the existing Android Emulator evi
 | **m04-advisory-weather.png** | Advisory and weather | Open-Meteo display and heuristic disclaimer |
 | **m05-alerts.png** | Alerts | Empty feed; absence does not indicate no danger |
 | **m05-gate-options.png** | Alternative gates | UNKNOWN candidate status; no safe-route claim |
-| **m05-emergency-contacts.png** | Emergency contacts | Publicly sourced contact cards, pending operational re-confirmation |
+| **m05-emergency-contacts.png** | Emergency contacts, scrolled to UMMC and 999 | Publicly sourced contact cards, pending operational re-confirmation |
 
 ## Screens not captured in this package
 

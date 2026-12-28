@@ -10,6 +10,7 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -271,8 +272,13 @@ public final class ProfileFragment extends Fragment {
             .setView(form.getRoot())
             .setNegativeButton(android.R.string.cancel, null);
         if (login) builder.setNeutralButton(R.string.account_forgot_password, null);
-        AlertDialog dialog = builder.setPositiveButton(R.string.account_continue, null).create();
+        int submitLabel = register ? R.string.account_create : login ? R.string.account_sign_in : reset ? R.string.account_send_reset : R.string.account_save;
+        AlertDialog dialog = builder.setPositiveButton(submitLabel, null).create();
         dialog.setOnShowListener(ignored -> {
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+                dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            }
             if (login) {
                 dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
                     dialog.dismiss();
