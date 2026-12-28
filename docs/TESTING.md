@@ -1,12 +1,12 @@
 # Local testing and verification
 
-Updated 27 December 2026.
+Updated 28 December 2026.
 
 ## Toolchain
 
 - Windows, JDK 21.0.13.1, Gradle 8.9, Android SDK 35, Java source compatibility 17
 - Firebase Emulator Suite for Auth and Firestore integration tests
-- Android Emulator API 37, 1080 × 2400 portrait
+- Pixel 9 Android Emulator API 37, 1080 × 2424 portrait
 - Python 3.11 CPU environment and the pinned local image model for M04
 
 ## Results
@@ -23,13 +23,15 @@ Updated 27 December 2026.
 | M02 integration | 1/1 passed | Auth and Firestore emulator, 18 local campus references seeded, all UNKNOWN |
 | M03 integration | 1/1 passed | Auth and Firestore emulator, report lifecycle and vote restrictions |
 | M04 integration | 1/1 passed | Synthetic JPEG, local model and trusted adapter, emulator only |
+| Local-backend integration | 2/2 passed | Refuses remote emulator/model endpoints; verifies identities, private photo access, sanitized projection, publication review metadata, create-only vote aggregation, guarded moderator lifecycle and refusal to set SAFE |
 | M04 policy unit tests | 4/4 passed | Deterministic assessment thresholds and fail-closed behavior |
-| Android UI smoke | Passed | Reports, advisory/weather, alerts, route candidates, contacts, map interactions, permission, rotation and offline list fallback |
-| Emulator read load check | 100/100 requests per endpoint passed | `campus_zones` p50/p95 881/883 ms; `alerts` 844/847 ms. Emulator REST only, no rules or production contention measured |
+| Local service unit tests | 8/8 passed | Assessment policy, image metadata sanitization, local storage and mocked authenticated Cloudinary adapter |
+| Android UI smoke | Passed | Navigation, report form, advisory/weather, alerts, route candidates, contacts, marker and zone detail, location state, rotation and offline list fallback |
+| Emulator read load check | 100/100 requests per endpoint passed | `campus_zones` p50/p95 1295/1302 ms; `alerts` 1162/1165 ms. Emulator REST only, no rules or production contention measured |
 
-Firestore baseline, proposed policy and validation passed 4/4, 15/15 and 11/11. M01–M04 emulator integrations passed 4/4. Android JVM tests passed 25/25, including four account classification tests. The M04 local-service policy tests passed 4/4. These counts describe different test layers and are not evidence of production readiness.
+Firestore baseline, proposed policy and validation passed 4/4, 15/15 and 11/11. M01–M04 plus the local-backend emulator workflow passed 6/6. Together, the Firestore rules and Auth/Firestore integration suites contain 36 passing cases. Android JVM tests passed 25/25, including four account classification tests. The M04 local assessment-policy tests passed 4/4, and the local service unit suite passed 8/8. These counts describe different test layers and are not evidence of production readiness.
 
-The latest full Gradle invocation completed successfully with JBR 21.0.13.1 and Gradle 8.9. Lint completed with 0 errors and 11 warnings. Kotlin metadata 2.2.0 versus 2.0.0 diagnostics appeared while inspecting MapLibre, then the configured lint task completed successfully. No dependency versions were changed to silence the eight advisory warnings.
+The latest full Gradle invocation completed successfully with JBR 21.0.13.1 and Gradle 8.9. The Android Studio bundled `jbr` path now resolves to JDK 25, so the verified JBR 21 installation at `C:\Users\SCSM11\.jdks\jbr-21.0.13.1` was selected only for the current command session. A separate attempted Gradle 8.9 run under JDK 25 failed with `25.0.3`; no source or build configuration was changed for that environment error. The final JBR 21 run succeeded. Lint completed with 0 errors and 11 warnings. Kotlin metadata 2.2.0 versus 2.0.0 diagnostics appeared while inspecting MapLibre, then the configured lint task completed successfully. No dependency versions were changed to silence the eight advisory warnings.
 
 ## UI evidence
 
@@ -51,17 +53,17 @@ The Android smoke test saved screenshots in `artifacts/`:
 - `phase10-offline-fallback.png`
 - `phase10-ui-smoke.txt`
 
-The smoke test preserved app data. The emulator initially denied fine-location permission. The test opened the runtime permission prompt and accepted it to verify the location flow. Fine-location permission is now granted on that emulator. The test restores portrait orientation and network access after its checks.
+The smoke test preserved app data and was run on the existing Pixel 9 Emulator. Fine-location permission was already granted, so this run preserved that state. The test restored portrait orientation and network access after its checks. Its marker details assertion now waits up to 4.2 seconds for the bottom sheet after a map tap. The prior fixed 800 ms wait occasionally sampled the hierarchy before the sheet animation completed.
 
 The report form was scrolled to its final actions and the submit control was confirmed fully above bottom navigation. Filter rows now keep labels readable, and the Alerts sub-tabs use short visual labels with fuller accessibility descriptions. The smoke test also opened the travel-mode menu, selected Driving and confirmed the selection remained visible.
 
 ## Reproduction
 
-From `tools/firestore-tests`, run the scripts listed in [SETUP_GUIDE.md](SETUP_GUIDE.md). `npm run test:m02` imports only into Firestore Emulator. `npm run test:m04` uses synthetic identities and an image. `npm run test:performance` seeds and removes emulator-only fixtures.
+Run `tools/local-services/start-local-services.ps1` from the repository root for the combined local Auth/Firestore Emulator, pinned CPU model and loopback adapter workflow. `-CheckOnly` validates prerequisites without starting services. Use the stop script to end only its recorded process trees. From `tools/firestore-tests`, run the suites listed in [SETUP_GUIDE.md](SETUP_GUIDE.md). `npm run test:m02` imports only into Firestore Emulator. `npm run test:m04` uses synthetic identities and an image. `npm run test:performance` seeds and removes emulator-only fixtures.
 
 ## Limits
 
-The M04 image test uses one synthetic flat image. It does not measure classifier accuracy or UM flood-domain performance. The load check does not include Firestore rules, Android clients, network variability or production contention. The route test ranks candidate gates using current local/emulator data and does not calculate road geometry, distance or travel time. No production rules, documents, billing settings or remote services were changed in this verification run.
+The M04 image test uses one synthetic flat image. It does not measure classifier accuracy or UM flood-domain performance. The latest 100-concurrent load check completed 200 requests with 0 errors in 1630 ms. It does not include Firestore rules, Android clients, network variability or production contention. The route test ranks candidate gates using current local/emulator data and does not calculate road geometry, distance or travel time. No production rules, documents, billing settings or remote services were changed in this verification run.
 
 ## Latest M01 verification · 27 December 2026
 

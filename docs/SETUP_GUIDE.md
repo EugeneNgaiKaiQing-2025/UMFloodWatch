@@ -21,11 +21,12 @@ npm run test:m01
 npm run test:m02
 npm run test:m03
 npm run test:m04
+npm run test:backend
 npm run test:performance
 npm run test:ui
 ```
 
-These scripts start local emulators and use synthetic identities/data. `test:m04` requires the Python environment below and may load the pinned model. `test:performance` measures local emulator REST reads with an emulator owner token, not security-rule or production performance. `test:ui` requires a connected Android Emulator and preserves app data. If fine-location permission is denied, the smoke test opens the system prompt and accepts it to verify the location flow, leaving that permission granted after the test.
+These scripts start local emulators and use synthetic identities/data. `test:m04` requires the Python environment below and may load the pinned model. `test:backend` checks the local trusted adapter against Auth and Firestore Emulators. `test:performance` measures local emulator REST reads with an emulator owner token, not security-rule or production performance. `test:ui` requires a connected Android Emulator and preserves app data. If fine-location permission is denied, the smoke test opens the system prompt and accepts it to verify the location flow, leaving that permission granted after the test.
 
 ## Local model and trusted adapter
 
@@ -41,6 +42,8 @@ py -3.11 -m venv .venv
 ```
 
 The first run downloads public model weights to the local Hugging Face cache. No API token is needed. The process binds only to loopback port 8788. The Node adapter binds only to loopback port 8787 and requires both `FIRESTORE_EMULATOR_HOST` and `FIREBASE_AUTH_EMULATOR_HOST`. It refuses other project IDs except the named UM test project or a `demo-*` project. The adapter is not a deployed service.
+
+For the complete emulator, model and adapter workflow, use `tools/local-services/start-local-services.ps1` from the repository root. It checks prerequisites, owns only the processes it starts and writes logs/PID state under the ignored local data directory. Stop those process trees with `tools/local-services/stop-local-services.ps1`. See [the local services guide](../tools/local-services/README.md) for ports and moderation-token controls.
 
 Run the local classifier policy tests with `npm test` from `tools/local-services`.
 

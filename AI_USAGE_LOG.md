@@ -172,7 +172,7 @@ debugging. Avoid repeatedly giving me instructions to
 manually copy code when you can perform the permitted
 changes directly.
 
-==================================================
+
 1. PROJECT BACKGROUND
 ==================================================
 
@@ -2483,3 +2483,30 @@ Limitations and pending human review:
 - No code behavior was changed during this rerun. Documentation and curated screenshot evidence were updated. This log records the verification state before the staged review-package commit and push.
 
 ==================================================
+
+AUTONOMOUS INTEGRATION AND FINAL QA — 28 DECEMBER 2026
+=====================================================
+
+User instruction
+- Continue the local UM FloodWatch Phase 6–10 application refinement, system integration and final QA. Implement and verify independently executable work, preserve prior work, report real blockers, and do not push or deploy production resources.
+
+AI-assisted source changes
+- Updated `PublicReport` and report-list mapping to carry optional server-maintained `confirmCount`, `clearedCount` and `votesUpdatedAt` fields. Updated the report item layout/adapter to display totals only when the Emulator backend has refreshed them.
+- Added `LocalBackendClient` for Emulator-build-only authenticated photo retrieval and vote aggregation. Added an accessible report-photo dialog and retained the uncertainty note.
+- Added `image-safety.cjs` for JPEG marker parsing and removal of EXIF/APP1, APP13 and comment segments. Added `image-storage.cjs` with private local storage and an optional authenticated Cloudinary adapter, plus storage/sanitization tests.
+- Reworked `server.cjs` as an Emulator-guarded, loopback-only trusted development backend. It requires Firestore at 127.0.0.1:8080, Auth at 127.0.0.1:9099, and an HTTP loopback model URL. It verifies Auth tokens, requires verified UM identities on report operations, sanitizes and privately stores uploaded photos, invokes the local image model, preserves null AI severity, gates owner/member photo retrieval, recomputes published vote totals, and provides local token-protected publish/resolve/zone-review routes. Publishing records a reason and HTTPS source. Zone review refuses SAFE. No secrets are embedded in the APK or added to the repository.
+- Added `moderate.cjs`, the Emulator backend integration suite and its package script. Added `start-local-services.ps1` and `stop-local-services.ps1` to bring up and stop only the local Auth/Firestore Emulators, pinned CPU model and adapter process trees. The `-CheckOnly` check passed. A full local launch passed model and backend health checks, then the stop script closed the owned process trees and all four service ports. Added the empty Firestore index manifest and wired Emulator configurations to it. No production index deployment occurred.
+- Updated M05 emergency contact cards from reviewed official UM and Malaysia sources. Expanded the contact scroll area and adjusted the UI smoke script to test the final number while preserving all assertions. Expanded Profile forms and set action-specific button labels. Removed one Lint-reported unused string. Updated the map marker smoke check to wait for the animated detail sheet while preserving UNKNOWN and unavailable-status assertions.
+- Updated README, local service instructions, schema, integration contract, requirement traceability, project context, progress, testing, final QA and known-limitations records. No human/student code contribution or manual test was invented.
+
+Verification performed
+- A trial Gradle 8.9 invocation used the now-current Android Studio JBR 25 and failed with `25.0.3`. Located JBR 21.0.13.1 under `C:\Users\SCSM11\.jdks\jbr-21.0.13.1`, selected it for the command session only, and verified `java -version` and `gradlew --version`.
+- JBR 21 Gradle `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` passed. JVM JUnit XML records 25 tests, 0 failures. Lint XML records 0 errors and 11 warnings, eight dependency recommendations, one MergeRootFrame and two Overdraw. Removed the extra UnusedResources warning without changing dependency versions. Kotlin metadata 2.2.0 diagnostics remain in Lint output, with the task completing successfully.
+- Firestore Emulator deny-all baseline 4/4, proposed rules 15/15, validation 11/11, M01–M04 integration 4/4 and new backend integration 2/2 passed, including refusal of remote emulator/model endpoints and required publication review metadata. Total rules and Auth/Firestore integration cases: 36/36. Local service tests passed 8/8. M04 policy tests passed 4/4.
+- Android UI smoke passed Map/Reports/Profile/Incident/Alerts navigation, report form visibility and scrolling, advisory/weather, report filters, routes, contacts, map marker and zone details, location state, landscape controls and offline list fallback. Fine-location permission was already granted and was preserved. Screenshots and the actual pass log are in ignored `artifacts/`.
+- Reviewed the pinned model card for `prithivMLmods/Flood-Image-Detection` at revision `1fb5408`, Apache-2.0 metadata and its two labels. Recorded the real-model single synthetic-image limit and that the training-dataset license was not independently confirmed.
+- Emulator performance run completed 100 reads per endpoint (200 total) with 0 errors. `campus_zones` p50/p95 was 1295/1302 ms and `alerts` was 1162/1165 ms. This benchmark uses the Emulator REST API and owner token, bypasses rule evaluation, and does not establish production NFR01.
+
+Data and deployment boundary
+- Firebase production rules, documents, indexes, auth accounts and services were not modified. Live rules were not freshly exported in this task, so `docs/firebase/production.rules` remains the prior snapshot and exact current comparison is pending. Billing remains unchanged. No production photo, real email, FCM message or external push was sent. No personal account value was added to tracked source. The default photo adapter writes only ignored local development data. Cloudinary credentials/account are not configured. Changes remain local on `feature/modules-1-2-3`.
+- Remaining work includes a production photo-storage and trusted moderation design, remote FCM, UM field verification of campus/contact data, representative labelled image evaluation, and load/offline tests that cover real rules and Android clients.
