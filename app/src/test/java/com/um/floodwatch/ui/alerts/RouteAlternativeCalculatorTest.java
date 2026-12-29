@@ -38,8 +38,22 @@ public final class RouteAlternativeCalculatorTest {
         assertTrue(walking.reason.contains("Caution"));
         assertEquals("UNSAFE", driving.status);
         assertTrue(driving.reason.contains("Avoid"));
+        assertEquals(com.um.floodwatch.ui.advisory.WeatherRiskPolicy.Level.UNKNOWN,
+            driving.weatherRisk.level);
     }
 
+    @Test public void routeCandidatesIncludeWeatherContextWithoutPromotingUnknownToSafe() {
+        long now = System.currentTimeMillis();
+        CampusMapEntry unknown = gate("unknown", "UNKNOWN", "UNKNOWN", null);
+        com.um.floodwatch.ui.advisory.WeatherRepository.WeatherResult heavy =
+            com.um.floodwatch.ui.advisory.WeatherRepository.WeatherResult.simulated("Heavy rain", 23, 80, 65);
+        RouteAlternativeCalculator.Alternative result = RouteAlternativeCalculator.alternatives(
+            java.util.Collections.singletonList(unknown), "other", "WALKING",
+            java.util.Collections.emptyMap(), now, heavy).get(0);
+        assertEquals("UNKNOWN", result.status);
+        assertEquals(com.um.floodwatch.ui.advisory.WeatherRiskPolicy.Level.HIGH, result.weatherRisk.level);
+        assertTrue(result.reason.contains("not recommended as safe"));
+    }
     private CampusMapEntry gate(String id, String walking, String vehicle, Timestamp updated) {
         return new CampusMapEntry(id, id, "GATE", new GeoPoint(3.1, 101.6), walking, vehicle,
             false, updated, null, false, false, "", "");

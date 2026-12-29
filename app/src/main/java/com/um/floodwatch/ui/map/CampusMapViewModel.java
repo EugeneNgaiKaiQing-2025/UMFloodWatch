@@ -127,7 +127,9 @@ public final class CampusMapViewModel extends AndroidViewModel {
                 for (DocumentChange change : snapshot.getDocumentChanges()) {
                     DocumentSnapshot document = change.getDocument();
                     CampusMapEntry remote = change.getType() == DocumentChange.Type.REMOVED
-                        ? null : CampusMapRepository.fromRemote(document);
+                        ? null : bundledEntries.containsKey(document.getId())
+                            ? CampusMapRepository.mergeRemote(bundledEntries.get(document.getId()), document)
+                            : CampusMapRepository.fromRemote(document);
                     if (remote != null) entries.put(remote.id, remote);
                     else restoreBundledEntry(document.getId());
                 }

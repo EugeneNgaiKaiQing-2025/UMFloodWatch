@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">UM FloodWatch DEV</string>
+    <string name="development_badge_label">DEV · TEST ONLY</string>
 </resources>

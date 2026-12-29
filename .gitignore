@@ -40,3 +40,9 @@ tools/local-services/__pycache__/
 
 # Raw local emulator screenshots and smoke-test evidence
 /artifacts/
+
+**/firebase-export-metadata.json
+**/auth_export/
+**/firestore_export/
+**/firebase-export-*/
+**/phase12-password.txt

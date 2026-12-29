@@ -60,7 +60,20 @@ public final class CampusMapRepository {
             item.optString("vehicleStatus", CampusMapPolicy.UNKNOWN),
             item.optBoolean("isFloodProne", false), null, null, true, false,
             item.optString("osmType", ""),
-            item.has("osmId") ? String.valueOf(item.getLong("osmId")) : "");
+            item.has("osmId") ? String.valueOf(item.getLong("osmId")) : "",
+            item.optString("historicalRiskNote", null),
+            readStrings(item.optJSONArray("historicalSourceUrls")),
+            readStrings(item.optJSONArray("historicalAffectedAreas")));
+    }
+
+    private List<String> readStrings(JSONArray values) {
+        if (values == null) return Collections.emptyList();
+        List<String> result = new ArrayList<>();
+        for (int i = 0; i < values.length(); i++) {
+            String value = values.optString(i, "");
+            if (!value.trim().isEmpty()) result.add(value);
+        }
+        return result;
     }
 
     private com.google.firebase.firestore.GeoPoint point(JSONObject item) throws JSONException {
@@ -98,20 +111,42 @@ public final class CampusMapRepository {
     }
 
     public FirebaseAuth auth() { return auth; }
-    public static CampusMapEntry mergeRemote(CampusMapEntry bundled, DocumentSnapshot doc) {
+    private static CampusZone readCampusZone(DocumentSnapshot doc) {
         CampusZone zone = doc.toObject(CampusZone.class);
+        if (zone != null && com.um.floodwatch.BuildConfig.IS_DEVELOPMENT_BUILD
+                && "TEST ONLY".equals(doc.getString("testOnlyRoute.label"))
+                && "GATE".equals(zone.zoneType) && "UNKNOWN".equals(zone.pedestrianStatus)
+                && "UNKNOWN".equals(zone.vehicleStatus) && doc.getTimestamp("testOnlyRoute.expiresAt") != null) {
+            zone.pedestrianStatus = doc.getString("testOnlyRoute.walk");
+            zone.vehicleStatus = doc.getString("testOnlyRoute.drive");
+            zone.updatedAt = doc.getTimestamp("testOnlyRoute.updatedAt");
+            zone.expiresAt = doc.getTimestamp("testOnlyRoute.expiresAt");
+        }
+        return zone;
+    }
+
+    public static CampusMapEntry mergeRemote(CampusMapEntry bundled, DocumentSnapshot doc) {
+        CampusZone zone = readCampusZone(doc);
         if (zone == null || zone.location == null) return bundled;
         return new CampusMapEntry(doc.getId(), zone.name == null ? bundled.name : zone.name,
             zone.zoneType == null ? bundled.zoneType : zone.zoneType, zone.location,
-            zone.pedestrianStatus, zone.vehicleStatus, zone.isFloodProne, zone.updatedAt,
-            zone.expiresAt, false, false, bundled.sourceOsmType, bundled.sourceOsmId);
+            zone.pedestrianStatus, zone.vehicleStatus,
+            Boolean.TRUE.equals(bundled.isFloodProne) || Boolean.TRUE.equals(zone.isFloodProne),
+            zone.updatedAt,
+            zone.expiresAt, false, false, bundled.sourceOsmType, bundled.sourceOsmId,
+            zone.historicalRiskNote == null ? bundled.historicalRiskNote : zone.historicalRiskNote,
+            zone.historicalSourceUrls == null || zone.historicalSourceUrls.isEmpty()
+                ? bundled.historicalSourceUrls : zone.historicalSourceUrls,
+            zone.historicalAffectedAreas == null || zone.historicalAffectedAreas.isEmpty()
+                ? bundled.historicalAffectedAreas : zone.historicalAffectedAreas);
     }
 
     public static CampusMapEntry fromRemote(DocumentSnapshot doc) {
-        CampusZone zone = doc.toObject(CampusZone.class);
+        CampusZone zone = readCampusZone(doc);
         if (zone == null || zone.location == null || zone.name == null || zone.zoneType == null) return null;
         return new CampusMapEntry(doc.getId(), zone.name, zone.zoneType, zone.location,
             zone.pedestrianStatus, zone.vehicleStatus, zone.isFloodProne, zone.updatedAt,
-            zone.expiresAt, false, false, "", "");
+            zone.expiresAt, false, false, "", "", zone.historicalRiskNote,
+            zone.historicalSourceUrls, zone.historicalAffectedAreas);
     }
 }

@@ -66,6 +66,7 @@
     <string name="map_status_format">%1$s status: %2$s</string>
     <string name="map_source_local">Current status unavailable · showing saved campus location</string>
     <string name="map_source_live">Campus status update</string>
+    <string name="map_history_button">View historical hotspot evidence</string>
     <string name="map_historical_hotspot">Historical hotspot flag is present. It does not indicate current conditions.</string>
     <string name="map_no_hotspot">Past hotspot information is unavailable. This does not confirm current safety.</string>
     <string name="map_reports_active">Published active community reports: %1$d</string>
@@ -160,9 +161,14 @@
     <string name="weather_title">Weather advisory</string>
     <string name="weather_refresh">Refresh weather</string>
     <string name="weather_loading">Loading campus weather…</string>
-    <string name="weather_unavailable">Weather information is unavailable. Check the network and try again.</string>
-    <string name="weather_stale">Cached weather is older than 6 hours. It is not a current observation.</string>
-    <string name="weather_risk_note">Rainfall indicators are a transparent heuristic, not a flood prediction or verified road condition.</string>
+    <string name="weather_location_hint">Campus location for risk context</string>
+    <string name="weather_location_option">%1$s · %2$s</string>
+    <string name="weather_simulation_disclaimer">DEV demonstration only. Simulated rainfall is kept in memory and does not replace or write over live weather observations.</string>
+    <string name="weather_scenario_live">Live</string>
+    <string name="weather_scenario_dry">Dry</string>
+    <string name="weather_scenario_light">Light rain</string>
+    <string name="weather_scenario_heavy">Heavy rain</string>
+    <string name="map_historical_related_areas">Other places named in the historical report: %1$s. Exact map points are not independently verified.</string>
     <string name="alerts_tab">Alerts</string>
     <string name="routes_tab">Routes</string>
     <string name="routes_tab_accessibility">Alternative gate options</string>
@@ -179,6 +185,7 @@
     <string name="alerts_notification_channel">Campus alerts</string>
     <string name="alerts_notification_channel_description">New campus alerts while UM FloodWatch is open</string>
     <string name="alerts_sources_note">In-app alerts need an internet connection. Notifications are shown only while the app is open. Remote push notifications are not available yet.</string>
+    <string name="routes_test_only">TEST ONLY · Simulated gate conditions. Do not use for travel.</string>
     <string name="routes_unknown_notice">Unknown conditions are not safe. No road geometry is calculated and no route is guaranteed.</string>
     <string name="routes_empty">No campus gate alternatives are available.</string>
     <string name="routes_open_map">Open campus map</string>

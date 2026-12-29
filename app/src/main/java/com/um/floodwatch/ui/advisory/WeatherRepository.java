@@ -2,7 +2,6 @@ package com.um.floodwatch.ui.advisory;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import com.um.floodwatch.R;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -12,7 +11,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.concurrent.ExecutorService;
@@ -24,10 +22,10 @@ import org.json.JSONObject;
 public final class WeatherRepository {
     public interface Callback { void onResult(WeatherResult result); }
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    private static final String PREFS = "weather_cache";
+    private static final String PREFS = "weather_cache_v2";
     private static final String CACHE_JSON = "response";
     private static final String CACHE_TIME = "fetched_at";
-    private static final String BASE_URL = "https://api.open-meteo.com/v1/forecast?latitude=3.1219&longitude=101.653&current=precipitation,rain&hourly=precipitation,rain&past_days=1&forecast_days=1&timezone=Asia%2FKuala_Lumpur";
+    private static final String BASE_URL = "https://api.open-meteo.com/v1/forecast?latitude=3.1219&longitude=101.653&current=precipitation,rain&hourly=precipitation,rain&past_days=1&forecast_days=2&timezone=Asia%2FKuala_Lumpur";
     private final Context context;
 
     public WeatherRepository(Context context) { this.context = context.getApplicationContext(); }
@@ -38,7 +36,7 @@ public final class WeatherRepository {
             long cachedAt = preferences.getLong(CACHE_TIME, 0);
             String cached = preferences.getString(CACHE_JSON, null);
             long age = System.currentTimeMillis() - cachedAt;
-            if (!force && cached != null && cachedAt > 0 && age < 60L * 60L * 1000L) {
+            if (!force && cached != null && cachedAt > 0 && age >= 0 && age < 60L * 60L * 1000L) {
                 try {
                     post(callback, parse(cached, cachedAt));
                     return;
@@ -82,36 +80,53 @@ public final class WeatherRepository {
         }
     }
 
-    private WeatherResult parse(String json, long fetchedAt) throws JSONException, ParseException {
+    static WeatherResult parse(String json, long fetchedAt) throws JSONException, ParseException {
         JSONObject root = new JSONObject(json);
         JSONObject current = root.getJSONObject("current");
         JSONObject hourly = root.getJSONObject("hourly");
         JSONArray times = hourly.getJSONArray("time");
         JSONArray precip = hourly.getJSONArray("precipitation");
-        String nowText = root.optString("current", "");
-        String currentTime = current.optString("time", nowText);
+        String currentTime = current.getString("time");
         SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US);
         format.setTimeZone(TimeZone.getTimeZone("Asia/Kuala_Lumpur"));
-        Date now = currentTime.isEmpty() ? new Date() : format.parse(currentTime);
-        int currentIndex = 0;
-        long smallestDelta = Long.MAX_VALUE;
+        format.setLenient(false);
+        long modelTime = format.parse(currentTime).getTime();
+        int currentIndex = -1;
         for (int i = 0; i < times.length(); i++) {
-            Date hour = format.parse(times.getString(i));
-            long delta = Math.abs(hour.getTime() - now.getTime());
-            if (delta < smallestDelta) { smallestDelta = delta; currentIndex = i; }
+            if (format.parse(times.getString(i)).getTime() <= modelTime) currentIndex = i;
+            else break;
         }
+        if (currentIndex < 23 || currentIndex + 12 >= times.length() || times.length() != precip.length())
+            throw new JSONException("Incomplete weather window");
         double last24 = 0;
         for (int i = Math.max(0, currentIndex - 23); i <= currentIndex && i < precip.length(); i++) {
             if (!precip.isNull(i)) last24 += precip.getDouble(i);
         }
         double next12 = 0;
         for (int i = currentIndex + 1; i <= currentIndex + 12 && i < precip.length(); i++) {
-            if (!precip.isNull(i)) next12 += precip.getDouble(i);
+            long expected = modelTime - Math.floorMod(modelTime, 3600000L) + (i - currentIndex) * 3600000L;
+            if (format.parse(times.getString(i)).getTime() != expected || precip.isNull(i)
+                    || precip.getDouble(i) < 0) throw new JSONException("Incomplete forecast");
+            next12 += precip.getDouble(i);
         }
-        double currentRain = current.optDouble("rain", Double.NaN);
-        double currentPrecip = current.optDouble("precipitation", Double.NaN);
-        return new WeatherResult(currentTime, currentPrecip, currentRain, last24, next12, fetchedAt,
-            false, true, root.optDouble("latitude", 3.1219), root.optDouble("longitude", 101.653));
+        double peak3Hour = 0;
+        int forecastEnd = Math.min(precip.length(), currentIndex + 13);
+        for (int start = currentIndex + 1; start < forecastEnd; start++) {
+            double window = 0;
+            for (int offset = 0; offset < 3 && start + offset < forecastEnd; offset++) {
+                if (!precip.isNull(start + offset)) window += precip.getDouble(start + offset);
+            }
+            peak3Hour = Math.max(peak3Hour, window);
+        }
+        int interval = current.getInt("interval");
+        if (interval <= 0 || interval > 3600) throw new JSONException("Invalid interval");
+        // Open-Meteo current amounts cover the supplied interval. Convert to hourly equivalents.
+        double currentRain = current.optDouble("rain", Double.NaN) * 3600 / interval;
+        double currentPrecip = current.getDouble("precipitation") * 3600 / interval;
+        if (currentPrecip < 0 || currentRain < 0) throw new JSONException("Invalid precipitation");
+        return new WeatherResult(currentTime, currentPrecip, currentRain, last24, next12, peak3Hour,
+            Math.min(modelTime, fetchedAt), modelTime > fetchedAt + 900000L, true, root.optDouble("latitude", 3.1219),
+            root.optDouble("longitude", 101.653), false, null);
     }
 
     private void post(Callback callback, WeatherResult result) {
@@ -125,33 +140,51 @@ public final class WeatherRepository {
         public final double currentRainMm;
         public final double past24HourMm;
         public final double forecast12HourMm;
+        public final double forecast3HourPeakMm;
         public final long fetchedAt;
         public final boolean stale;
         public final boolean available;
         public final double latitude;
         public final double longitude;
+        public final boolean simulated;
+        public final String simulationName;
 
-        WeatherResult(String observedAt, double currentPrecipitationMm, double currentRainMm,
+        public WeatherResult(String observedAt, double currentPrecipitationMm, double currentRainMm,
                       double past24HourMm, double forecast12HourMm, long fetchedAt,
                       boolean stale, boolean available, double latitude, double longitude) {
+            this(observedAt, currentPrecipitationMm, currentRainMm, past24HourMm, forecast12HourMm,
+                Double.NaN, fetchedAt, stale, available, latitude, longitude, false, null);
+        }
+
+        public WeatherResult(String observedAt, double currentPrecipitationMm, double currentRainMm,
+                      double past24HourMm, double forecast12HourMm, double forecast3HourPeakMm,
+                      long fetchedAt, boolean stale, boolean available, double latitude, double longitude,
+                      boolean simulated, String simulationName) {
             this.observedAt=observedAt; this.currentPrecipitationMm=currentPrecipitationMm;
             this.currentRainMm=currentRainMm; this.past24HourMm=past24HourMm;
-            this.forecast12HourMm=forecast12HourMm; this.fetchedAt=fetchedAt;
-            this.stale=stale; this.available=available; this.latitude=latitude; this.longitude=longitude;
+            this.forecast12HourMm=forecast12HourMm; this.forecast3HourPeakMm=forecast3HourPeakMm;
+            this.fetchedAt=fetchedAt; this.stale=stale; this.available=available;
+            this.latitude=latitude; this.longitude=longitude;
+            this.simulated=simulated; this.simulationName=simulationName;
         }
-        static WeatherResult unavailable() { return new WeatherResult("", Double.NaN, Double.NaN, Double.NaN, Double.NaN, 0, true, false, 3.1219, 101.653); }
-        WeatherResult asCached(long now) { return new WeatherResult(observedAt, currentPrecipitationMm, currentRainMm, past24HourMm, forecast12HourMm, fetchedAt, AdvisoryPolicy.isStale(fetchedAt, now), available, latitude, longitude); }
-        public String displayText(Context context) {
-            if (!available) return context.getString(R.string.weather_unavailable);
-            String current = Double.isNaN(currentPrecipitationMm) ? "not available" : String.format(Locale.US, "%.1f mm/h", currentPrecipitationMm);
-            String rain = Double.isNaN(currentRainMm) ? "not available" : String.format(Locale.US, "%.1f mm/h", currentRainMm);
-            String text = "Current precipitation: " + current + "\nCurrent rain: " + rain
-                + "\nPrevious 24-hour model precipitation total: " + String.format(Locale.US, "%.1f mm", past24HourMm)
-                + "\nNext 12-hour forecast precipitation: " + String.format(Locale.US, "%.1f mm", forecast12HourMm)
-                + "\n" + AdvisoryPolicy.describe(AdvisoryPolicy.rainIndicator(forecast12HourMm))
-                + "\nModel timestamp: " + observedAt + " (Asia/Kuala_Lumpur)\nFetched: " + new Date(fetchedAt);
-            if (stale) text += "\n" + context.getString(R.string.weather_stale);
-            return text + "\n\n" + context.getString(R.string.weather_risk_note) + "\nSource: Open-Meteo (CC BY 4.0).";
+
+        public static WeatherResult simulated(String scenario, double currentMmPerHour,
+                                               double forecast12HourMm, double peak3HourMm) {
+            long now = System.currentTimeMillis();
+            return new WeatherResult("DEV simulation", currentMmPerHour, currentMmPerHour,
+                Double.NaN, forecast12HourMm, peak3HourMm, now, false, true,
+                3.1219, 101.653, true, scenario);
+        }
+
+        static WeatherResult unavailable() {
+            return new WeatherResult("", Double.NaN, Double.NaN, Double.NaN, Double.NaN,
+                Double.NaN, 0, true, false, 3.1219, 101.653, false, null);
+        }
+
+        WeatherResult asCached(long now) {
+            return new WeatherResult(observedAt, currentPrecipitationMm, currentRainMm, past24HourMm,
+                forecast12HourMm, forecast3HourPeakMm, fetchedAt,
+                true, available, latitude, longitude, false, null);
         }
     }
 }

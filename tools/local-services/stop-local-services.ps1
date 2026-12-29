@@ -1,3 +1,4 @@
+param([switch]$FirebaseOnly)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -9,7 +10,10 @@ if (-not (Test-Path -LiteralPath $stateFile)) {
 }
 
 $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
+$backup = & "$PSScriptRoot/emulator-snapshot.ps1"
+Write-Output "Verified backup $backup"
 foreach ($entry in @($state.processes)) {
+    if ($FirebaseOnly -and $entry.role -ne 'firebase-emulators') {continue}
     $process = Get-Process -Id $entry.processId -ErrorAction SilentlyContinue
     if (-not $process) { continue }
     $expectedStart = [DateTime]::Parse($entry.startUtc).ToLocalTime()
@@ -28,5 +32,6 @@ foreach ($entry in @($state.processes)) {
     }
 }
 
+if ($FirebaseOnly) { return }
 Remove-Item -LiteralPath $stateFile -Force
 Write-Output 'Runtime PID state removed. Emulator data and logs were preserved.'

@@ -61,7 +61,9 @@ import com.google.gson.JsonObject;
 
 public final class MapFragment extends Fragment {
     private static final double CAMPUS_LATITUDE = 3.1243148;
-    private static final double CAMPUS_LONGITUDE = 101.6500308;
+    // Midpoint of the reviewed PJ and KL Gate longitudes for the overview camera.
+    private static final double CAMPUS_LONGITUDE = (101.6510941 + 101.6630241) / 2;
+    private static final double OVERVIEW_ZOOM = 13.35;
     private static final String STYLE_LIBERTY = "https://tiles.openfreemap.org/styles/liberty";
     private static final String STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
     private static final String ZONE_SOURCE = "um-campus-zones";
@@ -117,7 +119,7 @@ public final class MapFragment extends Fragment {
             if (!isAdded() || binding == null) return;
             map = mapLibreMap;
             map.setCameraPosition(new CameraPosition.Builder()
-                .target(new LatLng(CAMPUS_LATITUDE, CAMPUS_LONGITUDE)).zoom(14.0).build());
+                .target(new LatLng(CAMPUS_LATITUDE, CAMPUS_LONGITUDE)).zoom(OVERVIEW_ZOOM).build());
             map.setStyle(isNightMode() ? STYLE_DARK : STYLE_LIBERTY, style -> {
                 if (binding == null) return;
                 styleReady = true;
@@ -188,12 +190,13 @@ public final class MapFragment extends Fragment {
         if (style.getLayer(ZONE_HOTSPOT_LAYER) == null) {
             CircleLayer hotspotRing = new CircleLayer(ZONE_HOTSPOT_LAYER, ZONE_SOURCE)
                 .withProperties(PropertyFactory.circleColor("#3949AB"),
-                    PropertyFactory.circleOpacity(0f), PropertyFactory.circleRadius(14f),
+                    PropertyFactory.circleOpacity(0f), PropertyFactory.circleRadius(18f),
                     PropertyFactory.circleStrokeWidth(3f),
                     PropertyFactory.circleStrokeColor("#3949AB"));
             hotspotRing.setFilter(Expression.eq(Expression.get("hotspot"), Expression.literal(true)));
             style.addLayer(hotspotRing);
-        }        if (style.getLayer(ZONE_LABEL_LAYER) == null) {
+        }
+        if (style.getLayer(ZONE_LABEL_LAYER) == null) {
             style.addLayer(new SymbolLayer(ZONE_LABEL_LAYER, ZONE_SOURCE).withProperties(
                 PropertyFactory.textField(Expression.get("label")),
                 PropertyFactory.textSize(10f), PropertyFactory.textOffset(new Float[] {0f, 1.3f}),
@@ -350,6 +353,8 @@ public final class MapFragment extends Fragment {
         BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
         LinearLayout content = sheetContainer();
         addSheetText(content, entry.name, 22, true);
+        if (com.um.floodwatch.BuildConfig.IS_DEVELOPMENT_BUILD && "GATE".equals(entry.zoneType))
+            addSheetText(content, "TEST ONLY · Gate conditions for rehearsal", 14, true);
         String status = entry.landmark ? CampusMapPolicy.UNKNOWN
             : CampusMapPolicy.statusFor(entry, commuteMode, System.currentTimeMillis());
         addSheetText(content, getString(R.string.map_status_format, commuteLabel(), statusLabel(status)), 16, true);
@@ -358,9 +363,15 @@ public final class MapFragment extends Fragment {
         if (entry.updatedAt == null) addSheetText(content, getString(R.string.map_not_updated), 13, false);
         else addSheetText(content, getString(R.string.map_updated_at,
             DateFormat.getDateTimeInstance().format(entry.updatedAt.toDate())), 13, false);
-        if (Boolean.TRUE.equals(entry.isFloodProne))
+        if (Boolean.TRUE.equals(entry.isFloodProne)) {
             addSheetText(content, getString(R.string.map_historical_hotspot), 14, true);
-        else if (!entry.landmark) addSheetText(content, getString(R.string.map_no_hotspot), 13, false);
+            if (entry.historicalRiskNote != null && !entry.historicalRiskNote.trim().isEmpty())
+                addSheetText(content, entry.historicalRiskNote, 13, false);
+            if (!entry.historicalAffectedAreas.isEmpty())
+                addSheetText(content, getString(R.string.map_historical_related_areas,
+                    android.text.TextUtils.join(", ", entry.historicalAffectedAreas)), 13, false);
+            for (String source : entry.historicalSourceUrls) addSheetUrl(content, source);
+        } else if (!entry.landmark) addSheetText(content, getString(R.string.map_no_hotspot), 13, false);
         int activeReports = countReports(state.reports, entry.id);
         int ownReports = countReports(state.ownReports, entry.id);
         if (activeReports > 0) addSheetText(content, getString(R.string.map_reports_active, activeReports), 14, true);
@@ -397,7 +408,9 @@ public final class MapFragment extends Fragment {
             ((NavigationHost) requireActivity()).openDestination(WorkspaceDestination.PROFILE);
         });
         content.addView(profile, matchWrap());
-        dialog.setContentView(content);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.addView(content);
+        dialog.setContentView(scroll);
         dialog.show();
     }
 
@@ -420,6 +433,15 @@ public final class MapFragment extends Fragment {
             + (report.aiConfidence == null ? "" : " (" + Math.round(report.aiConfidence * 100) + "% confidence)"), 13, false);
         if (report.aiAssessmentSummary != null) addSheetText(content, report.aiAssessmentSummary, 13, false);
         addSheetText(content, entry.name, 14, false);
+        if (Boolean.TRUE.equals(entry.isFloodProne)) {
+            MaterialButton history = new MaterialButton(requireContext());
+            history.setText(R.string.map_history_button);
+            history.setOnClickListener(v -> {
+                dialog.dismiss();
+                showZoneSheet(entry, viewModel.state().getValue());
+            });
+            content.addView(history);
+        }
         if (report.createdAt != null) addSheetText(content,
             DateFormat.getDateTimeInstance().format(report.createdAt.toDate()), 13, false);
         dialog.setContentView(content);
@@ -440,7 +462,8 @@ public final class MapFragment extends Fragment {
         String[] labels = new String[entries.size()];
         for (int i = 0; i < entries.size(); i++) {
             CampusMapEntry entry = entries.get(i);
-            labels[i] = entry.name + (entry.landmark ? " · landmark" : " · "
+            labels[i] = entry.name + (Boolean.TRUE.equals(entry.isFloodProne) ? " · Historical hotspot" : "")
+                + (entry.landmark ? " · landmark" : " · "
                 + statusLabel(CampusMapPolicy.statusFor(entry, commuteMode, System.currentTimeMillis())));
         }
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
@@ -513,7 +536,7 @@ public final class MapFragment extends Fragment {
 
     private void recenterCampus() {
         if (map != null) map.animateCamera(CameraUpdateFactory.newLatLngZoom(
-            new LatLng(CAMPUS_LATITUDE, CAMPUS_LONGITUDE), 14.0), 450);
+            new LatLng(CAMPUS_LATITUDE, CAMPUS_LONGITUDE), OVERVIEW_ZOOM), 450);
     }
 
     private String commuteLabel() {
@@ -543,7 +566,7 @@ public final class MapFragment extends Fragment {
         }
         if (entry.id.equals("faculty-fsktm")) return "FSKTM";
         if (entry.id.equals("gate-pj")) return "P.J. Gate";
-        if (entry.id.equals("gate-kl")) return "KL Gate";
+        if (entry.id.equals("gate-kl")) return Boolean.TRUE.equals(entry.isFloodProne) ? "KL Gate · Historical hotspot" : "KL Gate";
         if (entry.id.equals("gate-damansara")) return "Damansara Gate";
         return entry.name;
     }
@@ -569,6 +592,17 @@ public final class MapFragment extends Fragment {
         view.setTextColor(ContextCompat.getColor(requireContext(), emphasized ? R.color.ui_text : R.color.ui_muted));
         if (emphasized) view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
         view.setPadding(0, dp(5), 0, dp(5));
+        parent.addView(view, matchWrap());
+    }
+
+    private void addSheetUrl(LinearLayout parent, String url) {
+        TextView view = new TextView(requireContext());
+
+        view.setTextSize(12);
+        view.setAutoLinkMask(android.text.util.Linkify.WEB_URLS);
+        view.setText(url);
+        view.setLinksClickable(true);
+        view.setPadding(0, dp(4), 0, dp(4));
         parent.addView(view, matchWrap());
     }
 

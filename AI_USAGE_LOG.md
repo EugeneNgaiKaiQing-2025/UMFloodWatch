@@ -2014,7 +2014,7 @@ The final UI smoke was rerun after adding assertions for complete report filter 
 
 **AI-authored changes** Centralized email normalization, validation and exact-domain classification. Removed manual role selection, added a live category badge and registration guidance, refined Firebase auth/profile recovery and verification refresh, persisted resend cooldown, and localized verification/error states. Added light/dark category badges, a reusable email vector drawable and pluralized the cooldown. Kept UIDs/profile contents and existing recovery behavior intact. Aligned the local proposed Firestore rules and M03 entry points with verified UM membership. No student-authored code contribution is claimed in this entry.
 
-**Toolchain note** Android Studio bundled JBR resolved to 25.0.3, and the first Gradle 8.9 invocation failed at that Java version. The existing `C:\Users\SCSM11\.jdks\jbr-21.0.13.1` was then selected only in the current PowerShell session. No global environment variable changed. The final standard APK was built with `USE_FIREBASE_EMULATORS=false`, installed on the emulator and left force-stopped.
+**Toolchain note** Android Studio bundled JBR resolved to 25.0.3, and the first Gradle 8.9 invocation failed at that Java version. The existing `%USERPROFILE%\.jdks\jbr-21.0.13.1` was then selected only in the current PowerShell session. No global environment variable changed. The final standard APK was built with `USE_FIREBASE_EMULATORS=false`, installed on the emulator and left force-stopped.
 
 **Actual checks** JBR 21.0.13.1 and Gradle 8.9. `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` passed. JVM 25/25, Firestore baseline 4/4, proposed policy 11/11, validation 11/11, M01–M04 Auth/Firestore emulator integration 4/4, UI smoke passed. Lint finished with 0 errors and 11 warnings. Emulator accounts used synthetic addresses. The full UI smoke preceded the final plural and vector-icon resource changes. Targeted login and registration screenshots were captured afterward. Build, JVM tests and lint passed after those changes. Latest login and registration screenshots were captured from the Emulator-configured APK without submitting credentials or account creation. The registration screenshot contains only a synthetic email typed into the form.
 
@@ -2500,7 +2500,7 @@ AI-assisted source changes
 - Updated README, local service instructions, schema, integration contract, requirement traceability, project context, progress, testing, final QA and known-limitations records. No human/student code contribution or manual test was invented.
 
 Verification performed
-- A trial Gradle 8.9 invocation used the now-current Android Studio JBR 25 and failed with `25.0.3`. Located JBR 21.0.13.1 under `C:\Users\SCSM11\.jdks\jbr-21.0.13.1`, selected it for the command session only, and verified `java -version` and `gradlew --version`.
+- A trial Gradle 8.9 invocation used the now-current Android Studio JBR 25 and failed with `25.0.3`. Located JBR 21.0.13.1 under `%USERPROFILE%\.jdks\jbr-21.0.13.1`, selected it for the command session only, and verified `java -version` and `gradlew --version`.
 - JBR 21 Gradle `:app:assembleDebug`, `:app:testDebugUnitTest` and `:app:lintDebug` passed. JVM JUnit XML records 25 tests, 0 failures. Lint XML records 0 errors and 11 warnings, eight dependency recommendations, one MergeRootFrame and two Overdraw. Removed the extra UnusedResources warning without changing dependency versions. Kotlin metadata 2.2.0 diagnostics remain in Lint output, with the task completing successfully.
 - Firestore Emulator deny-all baseline 4/4, proposed rules 15/15, validation 11/11, M01–M04 integration 4/4 and new backend integration 2/2 passed, including refusal of remote emulator/model endpoints and required publication review metadata. Total rules and Auth/Firestore integration cases: 36/36. Local service tests passed 8/8. M04 policy tests passed 4/4.
 - Android UI smoke passed Map/Reports/Profile/Incident/Alerts navigation, report form visibility and scrolling, advisory/weather, report filters, routes, contacts, map marker and zone details, location state, landscape controls and offline list fallback. Fine-location permission was already granted and was preserved. Screenshots and the actual pass log are in ignored `artifacts/`.
@@ -3190,3 +3190,13 @@ Verification
 **Verification** JBR 21.0.13.1 / Gradle 8.9: development and production each passed 44/44 unit tests and assemble; lint completed with 0 errors and 11 warnings per flavor. Local service unit suite passed 14/14. JavaScript syntax and git diff --check passed.
 
 **Not verified in this pass** Auth/Firestore/backend/model Emulator integration and rendered DEV UI. Ports 8080, 9099, 8787 and 8788 had no listeners, and ADB could not connect. No service was started or restarted. No production Firebase, data, billing or Git remote changes were made. Project Planning.pdf text extraction remained blocked by local reader access; this limitation is stated in the audit.
+
+## 2026-12-29 | Phase 12 rehearsal
+
+Requested Phase 12 stabilization only. AI assistance added sourced KL Gate history, interval-aware rainfall and forecast checks, DEV weather simulations, route context, and local Emulator snapshots. No earlier export was found. Backed up 18 zones before seeding four synthetic users, two reports, two votes, two advisories and three TEST ONLY gate overlays. No production writes.
+
+Verified Auth and Firestore restoration after a controlled restart, all four logins and the DEV student profile. JDK 21 builds and JVM tests passed for both variants (53 each), local service tests 14/14, API 37 device tests 3/3 after fixing the initial map viewport. External DNS failed on the AVD. Live weather and uncached tiles remain unverified. Demo fixtures do not validate AI accuracy.
+
+## 2026-12-29 · Phase 12 team release
+
+Requested a private GitHub merge and DEV demo release. AI assistance prepared the Windows launcher and instructions, replaced local user paths in documentation, and reviewed the release inputs. JDK 21 built both Debug variants. JVM tests passed 53/53 per variant, backend tests 14/14, and lint reported 0 errors and 11 warnings per variant. DEV APK signature verified. A fresh installation on a teammate's PC remains untested.

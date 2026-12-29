@@ -23,7 +23,12 @@ function fieldsFor(zone) {
     location: { geoPointValue: { latitude: zone.latitude, longitude: zone.longitude } },
     pedestrianStatus: firestoreValue('UNKNOWN'),
     vehicleStatus: firestoreValue('UNKNOWN'),
-    isFloodProne: firestoreValue(false),
+    isFloodProne: firestoreValue(zone.isFloodProne === true),
+    ...(zone.isFloodProne ? {
+      historicalRiskNote: firestoreValue(zone.historicalRiskNote),
+      historicalSourceUrls: { arrayValue: { values: zone.historicalSourceUrls.map(firestoreValue) } },
+      historicalAffectedAreas: { arrayValue: { values: zone.historicalAffectedAreas.map(firestoreValue) } }
+    } : {}),
     latestReportId: firestoreValue(null),
     updatedAt: { timestampValue: new Date().toISOString() },
     expiresAt: firestoreValue(null)
@@ -55,7 +60,7 @@ async function main() {
       continue;
     }
     if (existing.status !== 404) throw new Error(`Could not inspect ${zone.id}: HTTP ${existing.status}`);
-    const response = await fetch(url, {
+    const response = await fetch(url + '?currentDocument.exists=false', {
       method: 'PATCH',
       headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: fieldsFor(zone) })

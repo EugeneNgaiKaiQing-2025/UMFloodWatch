@@ -71,6 +71,8 @@ public final class ReportsFragment extends Fragment {
     private String attachedMineUid;
     private String lastAdvisoryQuestion = "";
     private Location currentLocation;
+    private com.um.floodwatch.ui.advisory.WeatherRepository.WeatherResult observedWeatherResult;
+    private String selectedWeatherZoneId = "gate-kl";
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent, @Nullable Bundle state) {
         binding = FragmentReportsBinding.inflate(inflater, parent, false);
@@ -79,6 +81,7 @@ public final class ReportsFragment extends Fragment {
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         viewGeneration++;
+        if (state != null) selectedWeatherZoneId = state.getString("weatherZone", selectedWeatherZoneId);
         if (state != null) lastAdvisoryQuestion = state.getString(STATE_ADVISORY_QUESTION, lastAdvisoryQuestion);
         adapter = new ReportFeedAdapter(new ReportFeedAdapter.Actions() {
             @Override public void onDetails(ReportListItem item) { showDetails(item); }
@@ -108,6 +111,7 @@ public final class ReportsFragment extends Fragment {
         binding.quickSearchNearby.setOnClickListener(v -> runQuickSearch(R.string.advisory_quick_nearby));
         binding.quickSearchAllReports.setOnClickListener(v -> runQuickSearch(R.string.advisory_quick_all_reports));
         binding.weatherRefresh.setOnClickListener(v -> loadWeather(true));
+        setupWeatherControls();
         loadBundledZones();
         startZonesListener();
         auth = FirebaseAuth.getInstance();
@@ -176,6 +180,13 @@ public final class ReportsFragment extends Fragment {
             zoneNames.clear();
             zoneNames.putAll(bundledZoneNames);
             zoneNames.putAll(remoteNames);
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                CampusMapEntry bundled = zoneLocations.get(document.getId());
+                CampusMapEntry remote = bundled == null ? CampusMapRepository.fromRemote(document)
+                    : CampusMapRepository.mergeRemote(bundled, document);
+                if (remote != null) zoneLocations.put(document.getId(), remote);
+            }
+            updateWeatherLocationChoices();
             refreshZoneDisplayNames(publicItems);
             refreshZoneDisplayNames(ownItems);
             updateZoneFilter();
@@ -196,6 +207,7 @@ public final class ReportsFragment extends Fragment {
         } catch (Exception ignored) {
             // The feed can still display zone IDs if bundled references are unavailable.
         }
+        updateWeatherLocationChoices();
     }
 
     private void refreshZoneDisplayNames(List<ReportListItem> items) {
@@ -583,6 +595,7 @@ public final class ReportsFragment extends Fragment {
     }
 
     private void renderAdvisoryAnswer() {
+        renderWeatherSummary();
         if (binding == null) return;
         CampusInformationQuery.ParsedQuestion query = CampusInformationQuery.parse(lastAdvisoryQuestion, zoneReferences());
         if (query.recognition == CampusInformationQuery.Recognition.EMPTY) {
@@ -663,18 +676,106 @@ public final class ReportsFragment extends Fragment {
         return sorted;
     }
 
+    @Override public void onResume() {
+        super.onResume();
+        renderWeatherSummary();
+    }
+
+    private void setupWeatherControls() {
+        if (!com.um.floodwatch.BuildConfig.IS_DEVELOPMENT_BUILD) return;
+        binding.weatherLocation.setOnClickListener(v -> binding.weatherLocation.showDropDown());
+        binding.weatherDevControls.setVisibility(View.VISIBLE);
+        com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario selected =
+            com.um.floodwatch.ui.advisory.WeatherScenarioStore.selected();
+        int checkedId = selected == com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario.DRY
+            ? R.id.weather_scenario_dry
+            : selected == com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario.LIGHT_RAIN
+                ? R.id.weather_scenario_light
+                : selected == com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario.HEAVY_RAIN
+                    ? R.id.weather_scenario_heavy : R.id.weather_scenario_live;
+        binding.weatherScenarioGroup.check(checkedId);
+        binding.weatherScenarioGroup.addOnButtonCheckedListener((group, checkedIdValue, checked) -> {
+            if (!checked) return;
+            com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario scenario;
+            if (checkedIdValue == R.id.weather_scenario_dry)
+                scenario = com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario.DRY;
+            else if (checkedIdValue == R.id.weather_scenario_light)
+                scenario = com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario.LIGHT_RAIN;
+            else if (checkedIdValue == R.id.weather_scenario_heavy)
+                scenario = com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario.HEAVY_RAIN;
+            else scenario = com.um.floodwatch.ui.advisory.WeatherScenarioStore.Scenario.LIVE;
+            com.um.floodwatch.ui.advisory.WeatherScenarioStore.select(scenario);
+            renderWeatherSummary();
+        });
+        binding.weatherLocation.setOnItemClickListener((parent, itemView, position, id) -> {
+            String selectedText = String.valueOf(parent.getItemAtPosition(position));
+            int separator = selectedText.lastIndexOf(" · ");
+            if (separator >= 0) selectedWeatherZoneId = selectedText.substring(separator + 3);
+            renderWeatherSummary();
+        });
+    }
+
+    private void updateWeatherLocationChoices() {
+        if (binding == null || !com.um.floodwatch.BuildConfig.IS_DEVELOPMENT_BUILD) return;
+        List<CampusMapEntry> entries = new ArrayList<>(zoneLocations.values());
+        entries.sort((left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.name, right.name));
+        List<String> labels = new ArrayList<>();
+        for (CampusMapEntry entry : entries)
+            labels.add(getString(R.string.weather_location_option, entry.name, entry.id));
+        binding.weatherLocation.setAdapter(new ArrayAdapter<>(requireContext(),
+            android.R.layout.simple_list_item_1, labels));
+        CampusMapEntry selected = zoneLocations.get(selectedWeatherZoneId);
+        if (selected == null && !entries.isEmpty()) {
+            selected = entries.get(0);
+            selectedWeatherZoneId = selected.id;
+        }
+        if (selected != null) binding.weatherLocation.setText(
+            getString(R.string.weather_location_option, selected.name, selected.id), false);
+    }
+
+    private int activePublicReportsFor(String zoneId) {
+        if (!publicReportsLoaded || publicReportsError != null) return 0;
+        int count = 0;
+        for (ReportListItem item : publicItems)
+            if (zoneId != null && zoneId.equals(item.zoneId) && "ACTIVE".equals(item.status)) count++;
+        return count;
+    }
+
+    private void renderWeatherSummary() {
+        if (binding == null) return;
+        CampusMapEntry location = zoneLocations.get(selectedWeatherZoneId);
+        com.um.floodwatch.ui.advisory.WeatherRepository.WeatherResult effective =
+            com.um.floodwatch.BuildConfig.IS_DEVELOPMENT_BUILD
+                ? com.um.floodwatch.ui.advisory.WeatherScenarioStore.apply(observedWeatherResult)
+                : observedWeatherResult;
+        com.um.floodwatch.ui.advisory.WeatherRiskPolicy.Assessment assessment =
+            com.um.floodwatch.ui.advisory.WeatherRiskPolicy.assess(location, effective,
+                location == null ? 0 : activePublicReportsFor(location.id), System.currentTimeMillis());
+        String summary = assessment.summary(location == null ? "Selected campus location" : location.name);
+        binding.weatherSummary.setText(summary);
+        for (ReportListItem item : publicItems) {
+            if (item.syntheticDemo && selectedWeatherZoneId.equals(item.zoneId) && "ACTIVE".equals(item.status)) {
+                binding.weatherSummary.append("\nTEST ONLY · Includes simulated community data.");
+                break;
+            }
+        }
+        if (!publicReportsLoaded) binding.weatherSummary.append("\nCommunity data pending or unavailable.");
+    }
+
     private void loadWeather(boolean force) {
         if (binding == null) return;
         long expectedView = viewGeneration;
         binding.weatherSummary.setText(R.string.weather_loading);
         new com.um.floodwatch.ui.advisory.WeatherRepository(requireContext()).load(force, result -> {
             if (binding == null || !isAdded() || expectedView != viewGeneration) return;
-            binding.weatherSummary.setText(result.displayText(requireContext()));
+            observedWeatherResult = result;
+            renderWeatherSummary();
         });
     }
 
     @Override public void onSaveInstanceState(@NonNull Bundle outState) {
         if (binding != null) {
+            outState.putString("weatherZone", selectedWeatherZoneId);
             outState.putInt(STATE_SELECTED_TAB, binding.reportsTabs.getCheckedButtonId());
             CharSequence input = binding.questionInput.getText();
             outState.putString(STATE_ADVISORY_QUESTION, input == null ? lastAdvisoryQuestion : input.toString());

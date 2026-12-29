@@ -1,5 +1,7 @@
 param(
     [switch]$CheckOnly,
+    [string]$Restore,
+    [switch]$FirebaseOnly,
     [int]$ModelTimeoutSeconds = 240
 )
 
@@ -75,7 +77,7 @@ function Stop-LocalProcessTree {
     & $taskkill /PID $ProcessId /T /F *> $null
 }
 
-if (Test-Path -LiteralPath $stateFile) {
+if (!$FirebaseOnly -and (Test-Path -LiteralPath $stateFile)) {
     $oldState = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json
     $liveProcesses = @($oldState.processes | Where-Object { Get-Process -Id $_.processId -ErrorAction SilentlyContinue })
     if ($liveProcesses.Count -gt 0) {
@@ -85,6 +87,7 @@ if (Test-Path -LiteralPath $stateFile) {
 }
 
 $candidatePorts = @(8080, 9099, 8788, 8787)
+if ($FirebaseOnly) { $candidatePorts = @(8080,9099,4400) }
 $portsInUse = @($candidatePorts | Where-Object { Test-LocalPortOpen -Port $_ })
 if ($portsInUse.Count -gt 0) {
     throw "Refusing to take over existing local service port(s): $($portsInUse -join ', '). Stop the known development service or choose another controlled setup."
@@ -98,9 +101,14 @@ if ($CheckOnly) {
 
 New-Item -ItemType Directory -Path $runtimeRoot -Force | Out-Null
 $started = [System.Collections.Generic.List[object]]::new()
+$snapshot = & "$serviceRoot/emulator-snapshot.ps1" -Latest -Restore $Restore
+$exitDir=Join-Path $serviceRoot ('data/snapshots/e-'+[guid]::NewGuid())
+if (Test-Path -LiteralPath $exitDir) {throw 'Backup collision'}
+$firebaseArgs=@($firebaseEntry,'emulators:start','--config','firebase.m02-emulator.json','--project','umfloodwatch-5b713','--only','auth,firestore','--export-on-exit',$exitDir)
+if ($snapshot) { $firebaseArgs+=@('--import',$snapshot); Write-Output "Restoring $snapshot" }
 try {
     $firebaseProcess = Start-Process -FilePath $nodeCommand.Source `
-        -ArgumentList @($firebaseEntry, 'emulators:start', '--config', 'firebase.m02-emulator.json', '--project', 'umfloodwatch-5b713', '--only', 'auth,firestore') `
+        -ArgumentList $firebaseArgs `
         -WorkingDirectory $firestoreRoot -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput (Join-Path $runtimeRoot 'firebase.stdout.log') `
         -RedirectStandardError (Join-Path $runtimeRoot 'firebase.stderr.log')
@@ -108,6 +116,14 @@ try {
     Wait-LocalPort -Port 8080 -TimeoutSeconds 60
     Wait-LocalPort -Port 9099 -TimeoutSeconds 60
 
+    Wait-LocalPort -Port 4400 -TimeoutSeconds 60
+    if ($FirebaseOnly) {
+        $other=@()
+        if (Test-Path $stateFile) { $other=@((Get-Content $stateFile -Raw | ConvertFrom-Json).processes | Where-Object role -ne 'firebase-emulators') }
+        @{processes=$other+@($started)} | ConvertTo-Json -Depth 4 | Set-Content $stateFile -Encoding utf8
+        Write-Output 'Firebase Emulators started'
+        return
+    }
     $env:FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080'
     $env:FIREBASE_AUTH_EMULATOR_HOST = '127.0.0.1:9099'
     $env:GCLOUD_PROJECT = 'umfloodwatch-5b713'
@@ -141,6 +157,7 @@ try {
     else { Write-Output 'Moderation routes remain disabled until a terminal-only moderator token of 32 or more characters is set.' }
 }
 catch {
+    if (Test-LocalPortOpen -Port 4400) { & "$serviceRoot\emulator-snapshot.ps1" }
     for ($index = $started.Count - 1; $index -ge 0; $index--) {
         $entry = $started[$index]
         Stop-LocalProcessTree -ProcessId $entry.processId

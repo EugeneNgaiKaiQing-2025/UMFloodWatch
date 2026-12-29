@@ -73,6 +73,7 @@ public final class AlertsFragment extends Fragment {
     private boolean alertsLoadFailed;
     private boolean subscriptionLoadFailed;
     private ActivityResultLauncher<String> notificationPermission;
+    private com.um.floodwatch.ui.advisory.WeatherRepository.WeatherResult routeWeatherResult;
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent, @Nullable Bundle state) {
         binding = FragmentAlertsBinding.inflate(inflater, parent, false);
@@ -106,10 +107,12 @@ public final class AlertsFragment extends Fragment {
         createNotificationChannel();
         updateNotificationPermissionUi();
         loadBundledZones();
+        loadRouteWeather();
     }
 
     @Override public void onResume() {
         super.onResume();
+        renderRoutes();
         attachListeners();
     }
 
@@ -184,7 +187,9 @@ public final class AlertsFragment extends Fragment {
         zoneListener = repository.listenZones((snapshot, error) -> {
             if (!isAdded() || snapshot == null) return;
             for (DocumentSnapshot doc : snapshot.getDocuments()) {
-                CampusMapEntry entry = CampusMapRepository.fromRemote(doc);
+                CampusMapEntry bundled = findCampusZone(doc.getId());
+                CampusMapEntry entry = bundled == null ? CampusMapRepository.fromRemote(doc)
+                    : CampusMapRepository.mergeRemote(bundled, doc);
                 if (entry != null) {
                     replaceZone(entry);
                     zoneNames.put(entry.id, entry.name);
@@ -343,11 +348,25 @@ public final class AlertsFragment extends Fragment {
         }
     }
 
+    private CampusMapEntry findCampusZone(String id) {
+        for (CampusMapEntry entry : campusZones) if (id.equals(entry.id)) return entry;
+        return null;
+    }
+
     private void replaceZone(CampusMapEntry value) {
         for (int i = 0; i < campusZones.size(); i++) {
             if (campusZones.get(i).id.equals(value.id)) { campusZones.set(i, value); return; }
         }
         campusZones.add(value);
+    }
+
+    private void loadRouteWeather() {
+        if (binding == null) return;
+        new com.um.floodwatch.ui.advisory.WeatherRepository(requireContext()).load(false, result -> {
+            if (binding == null || !isAdded()) return;
+            routeWeatherResult = result;
+            renderRoutes();
+        });
     }
 
     private void setupDestinationChoices() {
@@ -366,7 +385,9 @@ public final class AlertsFragment extends Fragment {
         String mode = getString(R.string.route_mode_driving).equals(selectedMode) ? "DRIVING"
             : getString(R.string.route_mode_motorcycling).equals(selectedMode) ? "MOTORCYCLING" : "WALKING";
         List<RouteAlternativeCalculator.Alternative> alternatives = RouteAlternativeCalculator.alternatives(
-            campusZones, destinationId, mode, reportCounts, System.currentTimeMillis());
+            campusZones, destinationId, mode, reportCounts, System.currentTimeMillis(),
+            com.um.floodwatch.BuildConfig.IS_DEVELOPMENT_BUILD
+                ? com.um.floodwatch.ui.advisory.WeatherScenarioStore.apply(routeWeatherResult) : routeWeatherResult);
         binding.routeList.removeAllViews();
         if (alternatives.isEmpty()) {
             binding.routesNotice.setText(R.string.routes_empty);
@@ -383,11 +404,15 @@ public final class AlertsFragment extends Fragment {
             title.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
             TextView reason = new TextView(requireContext()); reason.setText(getString(R.string.route_reason_count_format, alternative.reason, getResources().getQuantityString(R.plurals.routes_active_report_count, alternative.activeReports, alternative.activeReports)));
             reason.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
-            content.addView(title); content.addView(reason); card.addView(content);
+            TextView weatherContext = new TextView(requireContext());
+            weatherContext.setText(alternative.weatherRisk.routeSummary());
+            weatherContext.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodySmall);
+            content.addView(title); content.addView(reason); content.addView(weatherContext); card.addView(content);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             params.bottomMargin = pad / 2; binding.routeList.addView(card, params);
         }
-        if (!safeAlternative) binding.routesNotice.setText(R.string.routes_no_fresh_safe);
+        binding.routesNotice.setText(com.um.floodwatch.BuildConfig.IS_DEVELOPMENT_BUILD
+            ? R.string.routes_test_only : safeAlternative ? R.string.routes_unknown_notice : R.string.routes_no_fresh_safe);
     }
 
     private void buildContacts() {
@@ -487,6 +512,7 @@ public final class AlertsFragment extends Fragment {
 
     @Override public void onDestroyView() {
         detachListeners();
+        routeWeatherResult = null;
         binding = null;
         super.onDestroyView();
     }
