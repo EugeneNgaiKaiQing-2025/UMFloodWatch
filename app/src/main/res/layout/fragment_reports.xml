@@ -65,6 +65,26 @@
                     <com.google.android.material.button.MaterialButton android:id="@+id/ask_button"
                         style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content"
                         android:layout_height="wrap_content" android:text="@string/advisory_ask" />
+                    <com.google.android.material.chip.ChipGroup android:id="@+id/advisory_quick_searches"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" app:singleLine="false" app:chipSpacingHorizontal="4dp"
+                        app:chipSpacingVertical="2dp">
+                        <com.google.android.material.chip.Chip android:id="@+id/quick_search_kl_gate"
+                            style="@style/Widget.Material3.Chip.Assist" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:text="@string/advisory_quick_kl_gate" />
+                        <com.google.android.material.chip.Chip android:id="@+id/quick_search_pj_gate"
+                            style="@style/Widget.Material3.Chip.Assist" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:text="@string/advisory_quick_pj_gate" />
+                        <com.google.android.material.chip.Chip android:id="@+id/quick_search_fsktm"
+                            style="@style/Widget.Material3.Chip.Assist" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:text="@string/advisory_quick_fsktm" />
+                        <com.google.android.material.chip.Chip android:id="@+id/quick_search_nearby"
+                            style="@style/Widget.Material3.Chip.Assist" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:text="@string/advisory_quick_nearby" />
+                        <com.google.android.material.chip.Chip android:id="@+id/quick_search_all_reports"
+                            style="@style/Widget.Material3.Chip.Assist" android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" android:text="@string/advisory_quick_all_reports" />
+                    </com.google.android.material.chip.ChipGroup>
                     <TextView android:id="@+id/advisory_answer" android:layout_width="match_parent"
                         android:layout_height="wrap_content" android:paddingTop="8dp"
                         android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.UM.Body" />

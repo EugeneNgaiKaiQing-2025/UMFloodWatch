@@ -12,6 +12,17 @@ public class PublicReport {
     public Long confirmCount;
     public Long clearedCount;
     public Timestamp votesUpdatedAt;
+    public String communityStatus;
+    public Boolean isSyntheticDemo;
+    public String syntheticLabel;
+    public String aiAssessmentStatus;
+    public String aiModelLabel;
+    public String aiModelId;
+    public Double aiConfidence;
+    public String aiModelVersion;
+    public Timestamp aiAssessedAt;
+    public String aiAssessmentSummary;
+    public String aiAssessmentNotice;
 
     public PublicReport() {}
 }

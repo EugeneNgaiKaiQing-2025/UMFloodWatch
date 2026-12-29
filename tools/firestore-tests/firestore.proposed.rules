@@ -124,6 +124,7 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/flood_reports/$(reportId)/votes/$(uid))
           && activePublishedReport(reportId);
         allow create: if verifiedUmMember() && request.auth.uid == uid
+          && request.auth.uid != get(/databases/$(database)/documents/flood_reports/$(reportId)).data.userId
           && request.resource.data.keys().hasAll(['voteType', 'createdAt'])
           && request.resource.data.keys().hasOnly(['voteType', 'createdAt'])
           && request.resource.data.voteType in ['CONFIRM', 'CLEARED']
@@ -133,7 +134,7 @@ service cloud.firestore {
     }
 
     match /public_reports/{reportId} {
-      allow get: if signedIn() && resource.data.publicationStatus == 'PUBLISHED';
+      allow get: if signedIn() && (resource == null || resource.data.publicationStatus == 'PUBLISHED');
       allow list: if signedIn() && boundedQuery() && resource.data.publicationStatus == 'PUBLISHED';
     }
 

@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import com.um.floodwatch.R;
 import com.um.floodwatch.databinding.ItemReportBinding;
+import com.um.floodwatch.ui.report.CommunityReportLabels;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -43,6 +44,13 @@ public final class ReportFeedAdapter extends RecyclerView.Adapter<ReportFeedAdap
                     && Objects.equals(oldItem.createdAt, newItem.createdAt) && Objects.equals(oldItem.description, newItem.description)
                     && oldItem.confirmCount == newItem.confirmCount && oldItem.clearedCount == newItem.clearedCount
                     && oldItem.voteTotalsAvailable == newItem.voteTotalsAvailable
+                    && Objects.equals(oldItem.communityStatus, newItem.communityStatus)
+                    && oldItem.syntheticDemo == newItem.syntheticDemo
+                    && Objects.equals(oldItem.syntheticLabel, newItem.syntheticLabel)
+                    && Objects.equals(oldItem.aiAssessmentStatus, newItem.aiAssessmentStatus)
+                    && Objects.equals(oldItem.aiModelLabel, newItem.aiModelLabel)
+                    && Objects.equals(oldItem.aiConfidence, newItem.aiConfidence)
+                    && Objects.equals(oldItem.aiSummary, newItem.aiSummary)
                     && oldItem.publicProjection == newItem.publicProjection && Objects.equals(oldUid, currentUid) && oldCanVote == canVote;
             }
         });
@@ -68,10 +76,15 @@ public final class ReportFeedAdapter extends RecyclerView.Adapter<ReportFeedAdap
         String verification = item.verificationStatus == null || item.verificationStatus.isEmpty()
             ? holder.binding.getRoot().getContext().getString(R.string.report_assessment_not_public)
             : holder.binding.getRoot().getContext().getString(R.string.report_assessment_format, item.verificationStatus);
-        holder.binding.reportStatus.setText(verification);
+        StringBuilder status = new StringBuilder();
+        if (item.syntheticDemo) status.append(item.syntheticLabel == null
+            ? "TEST ONLY – Simulated incident" : item.syntheticLabel).append(" · ");
+        if (item.publicProjection) {
+            status.append(CommunityReportLabels.combined(item.aiAssessmentStatus, item.communityStatus));
+        } else status.append(CommunityReportLabels.assessment(item.verificationStatus));
+        holder.binding.reportStatus.setText(status.toString());
         boolean active = "ACTIVE".equals(item.status);
-        holder.binding.voteSummary.setVisibility(item.publicProjection && item.voteTotalsAvailable
-            && com.um.floodwatch.BuildConfig.USE_FIREBASE_EMULATORS ? android.view.View.VISIBLE : android.view.View.GONE);
+        holder.binding.voteSummary.setVisibility(item.publicProjection ? android.view.View.VISIBLE : android.view.View.GONE);
         if (item.publicProjection) holder.binding.voteSummary.setText(holder.binding.getRoot().getContext().getString(
             R.string.report_vote_summary_format, item.confirmCount, item.clearedCount));
         holder.binding.voteActions.setVisibility(item.publicProjection && votingAllowed && active ? android.view.View.VISIBLE : android.view.View.GONE);

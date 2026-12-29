@@ -16,17 +16,19 @@ See [progress](docs/PROGRESS.md), [final QA](docs/FINAL_QA.md), [testing](docs/T
 
 Open `C:\AndroidProjects\UMFloodWatch` in Android Studio with JDK 21 and Android SDK Platform 35. Java source compatibility remains 17. Keep `app/google-services.json` and `local.properties` local. They are ignored by Git and must not be committed.
 
-Build and test the Android app with:
+Build and test both Android environment variants with:
 
 ```powershell
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+.\gradlew.bat :app:assembleProductionDebug :app:assembleDevelopmentDebug :app:testProductionDebugUnitTest :app:testDevelopmentDebugUnitTest :app:lintProductionDebug :app:lintDevelopmentDebug
 ```
 
-The standard Debug APK uses the configured Firebase project. The development-only emulator build is selected with `-PlocalFirebaseEmulators=true`. It routes Auth and Firestore to `10.0.2.2` and enables the loopback AI adapter. Do not install emulator builds as production builds.
+`productionDebug` keeps application ID `com.um.floodwatch`, uses the production Firebase Android configuration, and is labelled `UM FloodWatch`. `developmentDebug` uses application ID `com.um.floodwatch.dev`, is labelled `UM FloodWatch DEV`, and displays a DEV badge. It creates explicit local Firebase options and routes Auth/Firestore to `10.0.2.2:9099` and `10.0.2.2:8080`. The development flavor skips the Google Services task, so it does not need or consume a production-registered Firebase app configuration. The local trusted adapter/model use `10.0.2.2:8787` and `10.0.2.2:8788`.
+
+APK paths are `app/build/outputs/apk/production/debug/app-production-debug.apk` and `app/build/outputs/apk/development/debug/app-development-debug.apk`. Install the development APK with `adb install -r app/build/outputs/apk/development/debug/app-development-debug.apk` to keep it alongside the production package. Never install the development flavor as a production release.
 
 ## Local emulators and tests
 
-From `tools/firestore-tests`, run `npm ci`, then use `npm run test:baseline`, `npm run test:policy`, `npm run test:validation`, `npm run test:m01`, `npm run test:m02`, `npm run test:m03`, `npm run test:m04`, `npm run test:backend`, and `npm run test:performance`. `npm run test:ui` checks navigation and screen behavior on the connected Android Emulator. These commands target Firebase Emulators.
+From `tools/firestore-tests`, run `npm ci`, then use `npm run test:baseline`, `npm run test:policy`, `npm run test:validation`, `npm run test:m01`, `npm run test:m02`, `npm run test:m03`, `npm run test:m04`, `npm run test:backend`, and `npm run test:performance`. `npm run test:ui` checks general navigation and screen behavior. `npm run test:alerts-tabs` checks Alerts/Routes/Contacts switching, fast taps, rotation, return navigation and Reports tab visibility on the installed DEV app without submitting a report. The Firebase integration commands target local Emulators.
 
 M04 uses Node.js 22+ and Python 3.11 with CPU PyTorch, Transformers and Pillow. Follow [local setup instructions](docs/SETUP_GUIDE.md). Its first model run downloads the pinned open-source weights to the local Hugging Face cache. No API token or payment details are required. The adapter refuses to run without local Auth and Firestore emulator environment variables.
 

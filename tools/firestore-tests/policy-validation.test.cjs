@@ -85,6 +85,9 @@ test("report creation rejects forged ownership, fields, types and times", async 
 });
 
 test("votes are create-only, owned and limited to published active reports", async () => {
+  await assertFails(setDoc(doc(verified(env, "alice"), "flood_reports/report1/votes/alice"), {
+    voteType: "CONFIRM", createdAt: serverTimestamp()
+  }));
   const db = verified(env, "bob");
   const vote = { voteType: "CONFIRM", createdAt: serverTimestamp() };
   const own = doc(db, "flood_reports/report1/votes/bob");

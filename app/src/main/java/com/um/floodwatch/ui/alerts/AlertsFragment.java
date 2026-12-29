@@ -39,6 +39,7 @@ import com.um.floodwatch.R;
 import com.um.floodwatch.databinding.FragmentAlertsBinding;
 import com.um.floodwatch.ui.map.CampusMapEntry;
 import com.um.floodwatch.ui.map.CampusMapRepository;
+import com.um.floodwatch.ui.report.CommunityReportLabels;
 import com.um.floodwatch.ui.navigation.NavigationHost;
 import com.um.floodwatch.ui.navigation.WorkspaceDestination;
 import java.util.ArrayList;
@@ -51,7 +52,9 @@ import java.util.Set;
 
 public final class AlertsFragment extends Fragment {
     private static final String CHANNEL_ID = "campus_alerts";
+    private static final String STATE_SELECTED_PANEL_ID = "selected_alerts_panel_id";
     private FragmentAlertsBinding binding;
+    private int selectedPanelId = R.id.tab_alerts;
     private final AlertRepository repository = new AlertRepository();
     private final List<AlertListItem> activeAlerts = new ArrayList<>();
     private final List<CampusMapEntry> campusZones = new ArrayList<>();
@@ -66,6 +69,9 @@ public final class AlertsFragment extends Fragment {
     private ListenerRegistration profileListener;
     private boolean firstSnapshot = true;
     private boolean subscriptionsReady;
+    private boolean alertSnapshotLoaded;
+    private boolean alertsLoadFailed;
+    private boolean subscriptionLoadFailed;
     private ActivityResultLauncher<String> notificationPermission;
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent, @Nullable Bundle state) {
@@ -82,11 +88,18 @@ public final class AlertsFragment extends Fragment {
         alertAdapter = new AlertListAdapter(this::showDetails);
         binding.alertsList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.alertsList.setAdapter(alertAdapter);
-        binding.alertsTabs.check(R.id.tab_alerts);
+        int initialPanelId = state == null ? R.id.tab_alerts
+            : state.getInt(STATE_SELECTED_PANEL_ID, R.id.tab_alerts);
+        if (!isPanelId(initialPanelId)) initialPanelId = R.id.tab_alerts;
+        selectedPanelId = initialPanelId;
+        binding.alertsTabs.check(initialPanelId);
         binding.alertsTabs.addOnButtonCheckedListener((group, checkedId, checked) -> {
+            if (!checked) return;
             showPanel(checkedId);
         });
+        showPanel(initialPanelId);
         binding.notificationPermissionButton.setOnClickListener(v -> requestNotificationPermission());
+        binding.alertsRetryButton.setOnClickListener(v -> attachListeners());
         binding.openMapButton.setOnClickListener(v -> ((NavigationHost) requireActivity()).openDestination(WorkspaceDestination.MAP));
         setupRoutes();
         buildContacts();
@@ -100,6 +113,15 @@ public final class AlertsFragment extends Fragment {
         attachListeners();
     }
 
+    @Override public void onSaveInstanceState(@NonNull Bundle outState) {
+        if (binding != null) {
+            int checkedPanelId = binding.alertsTabs.getCheckedButtonId();
+            if (isPanelId(checkedPanelId)) selectedPanelId = checkedPanelId;
+        }
+        outState.putInt(STATE_SELECTED_PANEL_ID, selectedPanelId);
+        super.onSaveInstanceState(outState);
+    }
+
     @Override public void onPause() {
         detachListeners();
         super.onPause();
@@ -107,28 +129,36 @@ public final class AlertsFragment extends Fragment {
 
     private void attachListeners() {
         detachListeners();
+        activeAlerts.clear();
+        subscriptions.clear();
+        alertSnapshotLoaded = false;
+        alertsLoadFailed = false;
+        subscriptionLoadFailed = false;
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) {
-            binding.alertsMessage.setText(R.string.alerts_guest_note);
-            binding.alertsProgress.setVisibility(View.GONE);
+            alertSnapshotLoaded = true;
+            subscriptionsReady = true;
+            renderAlerts();
             return;
         }
-        binding.alertsProgress.setVisibility(View.VISIBLE);
+        binding.alertsProgress.setVisibility(selectedPanelId == R.id.tab_alerts ? View.VISIBLE : View.GONE);
         firstSnapshot = true;
         subscriptionsReady = user.isAnonymous();
-        subscriptions.clear();
         notifiedIds.clear();
+        renderAlerts();
         Set<String> stored = requireContext().getSharedPreferences("alert_notice_state", Context.MODE_PRIVATE)
             .getStringSet("notified_" + user.getUid(), Collections.emptySet());
         notifiedIds.addAll(stored);
         alertListener = repository.listenActive((snapshot, error) -> {
             if (!isAdded() || binding == null) return;
-            binding.alertsProgress.setVisibility(View.GONE);
+            alertSnapshotLoaded = true;
             if (error != null || snapshot == null) {
-                binding.alertsMessage.setText(R.string.alerts_guest_note);
+                alertsLoadFailed = true;
+                activeAlerts.clear();
                 renderAlerts();
                 return;
             }
+            alertsLoadFailed = false;
             List<AlertListItem> previous = new ArrayList<>(activeAlerts);
             activeAlerts.clear();
             for (QueryDocumentSnapshot document : snapshot) {
@@ -149,7 +179,6 @@ public final class AlertsFragment extends Fragment {
                     if (!existed && !notifiedIds.contains(item.id) && subscriptionsReady && subscribed) postLocalNotification(item);
                 }
             }
-            binding.alertsMessage.setText(activeAlerts.isEmpty() ? R.string.alerts_empty : R.string.alerts_sources_note);
             renderAlerts();
         });
         zoneListener = repository.listenZones((snapshot, error) -> {
@@ -179,12 +208,20 @@ public final class AlertsFragment extends Fragment {
         if (!user.isAnonymous()) {
             profileListener = FirebaseFirestore.getInstance().collection("users").document(user.getUid())
                 .addSnapshotListener((snapshot, error) -> {
-                    if (snapshot == null || error != null) return;
+                    if (!isAdded() || binding == null) return;
+                    if (snapshot == null || error != null) {
+                        subscriptionLoadFailed = true;
+                        subscriptionsReady = true;
+                        renderAlerts();
+                        return;
+                    }
+                    subscriptionLoadFailed = false;
                     subscriptions.clear();
                     List<?> values = (List<?>) snapshot.get("subscribedZoneIds");
                     if (values != null) for (Object item : values) if (item instanceof String) subscriptions.add((String) item);
                     subscriptionsReady = true;
                     renderAlerts();
+                    notifyPendingSubscribedAlerts();
                 });
         }
     }
@@ -198,19 +235,41 @@ public final class AlertsFragment extends Fragment {
     }
 
     private AlertListItem mapAlert(DocumentSnapshot document) {
-        return new AlertListItem(document.getId(), document.getString("zoneId"), document.getString("title"),
+        String title = document.getString("title");
+        String syntheticLabel = document.getString("syntheticLabel");
+        boolean syntheticDemo = CommunityReportLabels.isSyntheticDemo(document.getBoolean("isSyntheticDemo"),
+            syntheticLabel, document.getString("publicationMode"), title);
+        return new AlertListItem(document.getId(), document.getString("zoneId"), title,
             document.getString("message"), document.getString("severity"), document.getString("sourceType"),
-            document.getString("alternativeZoneId"), document.getTimestamp("createdAt"), document.getTimestamp("expiresAt"));
+            document.getString("alternativeZoneId"), document.getTimestamp("createdAt"), document.getTimestamp("expiresAt"),
+            document.getString("communityStatus"), syntheticDemo,
+            syntheticDemo ? CommunityReportLabels.syntheticLabel(syntheticLabel) : syntheticLabel);
     }
 
     private long time(Timestamp value) { return value == null ? 0 : value.getSeconds(); }
 
     private void renderAlerts() {
         if (binding == null) return;
+        boolean signedOut = FirebaseAuth.getInstance().getCurrentUser() == null;
         Set<String> read = requireContext().getSharedPreferences("alert_read_state", Context.MODE_PRIVATE)
             .getStringSet("read_" + currentUid(), Collections.emptySet());
-        alertAdapter.submit(new ArrayList<>(activeAlerts), read, zoneNames);
-        if (activeAlerts.isEmpty()) binding.alertsMessage.setText(R.string.alerts_empty);
+        List<AlertListItem> visible = new ArrayList<>();
+        for (AlertListItem item : activeAlerts) {
+            if (!signedOut && AlertFeedVisibilityPolicy.isVisible(item, subscriptionsReady, subscriptions)) visible.add(item);
+        }
+        alertAdapter.submit(visible, read, zoneNames);
+        boolean loading = AlertFeedVisibilityPolicy.shouldShowLoading(alertSnapshotLoaded, subscriptionsReady);
+        boolean failed = alertsLoadFailed || subscriptionLoadFailed;
+        boolean selected = selectedPanelId == R.id.tab_alerts;
+        binding.alertsProgress.setVisibility(selected && loading ? View.VISIBLE : View.GONE);
+        binding.alertsRetryButton.setVisibility(selected && failed ? View.VISIBLE : View.GONE);
+        binding.alertsMessage.setVisibility(selected ? View.VISIBLE : View.GONE);
+        if (signedOut) binding.alertsMessage.setText(R.string.alerts_guest_note);
+        else if (loading) binding.alertsMessage.setText(R.string.alerts_loading);
+        else if (failed) binding.alertsMessage.setText(R.string.alerts_load_error);
+        else if (AlertFeedVisibilityPolicy.shouldShowEmptyState(alertSnapshotLoaded, subscriptionsReady, failed, visible.size()))
+            binding.alertsMessage.setText(R.string.alerts_empty);
+        else binding.alertsMessage.setText(R.string.alerts_sources_note);
     }
 
     private String currentUid() {
@@ -218,10 +277,19 @@ public final class AlertsFragment extends Fragment {
         return user == null ? "guest" : user.getUid();
     }
 
+    private boolean isPanelId(int id) {
+        return id == R.id.tab_alerts || id == R.id.tab_routes || id == R.id.tab_contacts;
+    }
+
     private void showPanel(int id) {
+        if (binding == null || !isPanelId(id)) return;
+        selectedPanelId = id;
         boolean alerts = id == R.id.tab_alerts;
         boolean routes = id == R.id.tab_routes;
         binding.alertsList.setVisibility(alerts ? View.VISIBLE : View.GONE);
+        binding.alertsMessage.setVisibility(alerts ? View.VISIBLE : View.GONE);
+        binding.alertsRetryButton.setVisibility(View.GONE);
+        if (!alerts) binding.alertsProgress.setVisibility(View.GONE);
         binding.routesPanel.setVisibility(routes ? View.VISIBLE : View.GONE);
         binding.contactsPanel.setVisibility(id == R.id.tab_contacts ? View.VISIBLE : View.GONE);
         if (alerts) renderAlerts(); else if (routes) renderRoutes();
@@ -237,7 +305,8 @@ public final class AlertsFragment extends Fragment {
         String expires = item.expiresAt == null ? getString(R.string.alert_expiry_unavailable) : item.expiresAt.toDate().toString();
         String message = item.message == null ? getString(R.string.alert_details_unavailable) : item.message;
         String body = getString(R.string.alert_details_format, zone, severity, source, created, expires, message);
-        String title = item.title == null ? getString(R.string.alert_default_title) : item.title;
+        String title = item.syntheticDemo ? CommunityReportLabels.syntheticLabel(item.syntheticLabel)
+            : item.title == null ? getString(R.string.alert_default_title) : item.title;
         new AlertDialog.Builder(requireContext()).setTitle(title)
             .setMessage(body).setPositiveButton(android.R.string.ok, null).show();
     }
@@ -378,6 +447,7 @@ public final class AlertsFragment extends Fragment {
     }
 
     private void postLocalNotification(AlertListItem item) {
+        if (item.syntheticDemo) return;
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user == null) return;
         boolean permitted = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
@@ -401,7 +471,10 @@ public final class AlertsFragment extends Fragment {
         if (!subscriptionsReady) return;
         for (AlertListItem item : new ArrayList<>(activeAlerts)) {
             boolean subscribed = item.zoneId == null || subscriptions.contains(item.zoneId);
-            if (!notifiedIds.contains(item.id) && subscribed) postLocalNotification(item);
+            if (!notifiedIds.contains(item.id) && subscribed
+                    && (!"COMMUNITY_ADVISORY".equals(item.sourceType) || item.zoneId != null)) {
+                postLocalNotification(item);
+            }
         }
     }
     private void persistNotified(String uid) {

@@ -7,7 +7,6 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,18 +19,15 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import com.google.android.gms.tasks.Task;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.EventListener;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 import com.google.firebase.firestore.ListenerRegistration;
-import com.google.firebase.firestore.QuerySnapshot;
 import com.um.floodwatch.R;
 import com.um.floodwatch.databinding.FragmentReportsBinding;
 import com.um.floodwatch.model.CampusZone;
 import com.um.floodwatch.model.PublicReport;
-import com.um.floodwatch.model.Vote;
 import com.um.floodwatch.ui.map.CampusMapEntry;
 import com.um.floodwatch.ui.map.CampusMapRepository;
 import java.util.ArrayList;
@@ -43,19 +39,37 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class ReportsFragment extends Fragment {
+    private static final String STATE_SELECTED_TAB = "reports_selected_tab";
+    private static final String STATE_ADVISORY_QUESTION = "reports_advisory_question";
+
     private FragmentReportsBinding binding;
     private final ReportRepository repository = new ReportRepository();
     private final List<ReportListItem> publicItems = new ArrayList<>();
     private final List<ReportListItem> ownItems = new ArrayList<>();
     private final Map<String, String> zoneNames = new HashMap<>();
+    private final Map<String, String> bundledZoneNames = new HashMap<>();
     private final Map<String, CampusMapEntry> zoneLocations = new HashMap<>();
-    private final List<String> zoneIds = new ArrayList<>();
-    private ListenerRegistration reportListener;
+    private ListenerRegistration publicReportListener;
+    private ListenerRegistration mineReportListener;
     private ListenerRegistration zoneListener;
+    private FirebaseAuth auth;
+    private FirebaseAuth.AuthStateListener authStateListener;
     private ReportFeedAdapter adapter;
     private boolean showingMine;
     private boolean showingAdvisory;
     private boolean updatingSpinners;
+    private boolean publicReportsLoading = true;
+    private boolean publicReportsLoaded;
+    private FirebaseFirestoreException publicReportsError;
+    private boolean ownReportsLoading;
+    private boolean ownReportsLoaded;
+    private FirebaseFirestoreException ownReportsError;
+    private long viewGeneration;
+    private long publicListenerGeneration;
+    private long mineListenerGeneration;
+    private long zoneListenerGeneration;
+    private String attachedMineUid;
+    private String lastAdvisoryQuestion = "";
     private Location currentLocation;
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup parent, @Nullable Bundle state) {
@@ -64,6 +78,8 @@ public final class ReportsFragment extends Fragment {
     }
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
+        viewGeneration++;
+        if (state != null) lastAdvisoryQuestion = state.getString(STATE_ADVISORY_QUESTION, lastAdvisoryQuestion);
         adapter = new ReportFeedAdapter(new ReportFeedAdapter.Actions() {
             @Override public void onDetails(ReportListItem item) { showDetails(item); }
             @Override public void onVote(ReportListItem item, String voteType) { submitVote(item, voteType); }
@@ -71,30 +87,60 @@ public final class ReportsFragment extends Fragment {
         binding.reportList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.reportList.setAdapter(adapter);
         setupFilters();
-        binding.reportsTabs.check(R.id.tab_public);
+        int selectedTab = state == null ? R.id.tab_public : state.getInt(STATE_SELECTED_TAB, R.id.tab_public);
+        if (selectedTab != R.id.tab_public && selectedTab != R.id.tab_mine && selectedTab != R.id.tab_advisory) {
+            selectedTab = R.id.tab_public;
+        }
+        binding.reportsTabs.check(selectedTab);
+        applySelectedTab(selectedTab);
         binding.reportsTabs.addOnButtonCheckedListener((group, checkedId, checked) -> {
             if (!checked) return;
-            showingMine = checkedId == R.id.tab_mine;
-            showingAdvisory = checkedId == R.id.tab_advisory;
-            binding.filterRow.setVisibility(showingAdvisory ? View.GONE : View.VISIBLE);
-            binding.filterRow2.setVisibility(showingAdvisory ? View.GONE : View.VISIBLE);
-            binding.reportList.setVisibility(showingAdvisory ? View.GONE : View.VISIBLE);
-            binding.feedMessage.setVisibility(showingAdvisory ? View.GONE : View.VISIBLE);
-            binding.feedProgress.setVisibility(showingAdvisory ? View.GONE : View.VISIBLE);
-            binding.advisoryPanel.setVisibility(showingAdvisory ? View.VISIBLE : View.GONE);
-            if (!showingAdvisory) startReportListener();
+            applySelectedTab(checkedId);
+            if (showingMine) startMineReportListener();
+            else stopMineReportListener();
+            renderFeed();
+            renderAdvisoryAnswer();
         });
         binding.askButton.setOnClickListener(v -> answerQuestion());
+        binding.quickSearchKlGate.setOnClickListener(v -> runQuickSearch(R.string.advisory_quick_kl_gate));
+        binding.quickSearchPjGate.setOnClickListener(v -> runQuickSearch(R.string.advisory_quick_pj_gate));
+        binding.quickSearchFsktm.setOnClickListener(v -> runQuickSearch(R.string.advisory_quick_fsktm));
+        binding.quickSearchNearby.setOnClickListener(v -> runQuickSearch(R.string.advisory_quick_nearby));
+        binding.quickSearchAllReports.setOnClickListener(v -> runQuickSearch(R.string.advisory_quick_all_reports));
         binding.weatherRefresh.setOnClickListener(v -> loadWeather(true));
         loadBundledZones();
         startZonesListener();
-        startReportListener();
+        auth = FirebaseAuth.getInstance();
+        authStateListener = firebaseAuth -> {
+            if (binding == null) return;
+            restartPublicReportListener();
+            if (showingMine) startMineReportListener();
+            else stopMineReportListener();
+        };
+        auth.addAuthStateListener(authStateListener);
+        if (lastAdvisoryQuestion.isEmpty()) binding.advisoryAnswer.setText(R.string.advisory_enter_question);
+        else binding.questionInput.setText(lastAdvisoryQuestion);
+        renderAdvisoryAnswer();
         loadWeather(false);
+    }
+
+    private void applySelectedTab(int checkedId) {
+        if (binding == null) return;
+        showingMine = checkedId == R.id.tab_mine;
+        showingAdvisory = checkedId == R.id.tab_advisory;
+        int feedVisibility = showingAdvisory ? View.GONE : View.VISIBLE;
+        binding.filterRow.setVisibility(feedVisibility);
+        binding.filterRow2.setVisibility(feedVisibility);
+        binding.sortFilter.setVisibility(feedVisibility);
+        binding.reportList.setVisibility(feedVisibility);
+        binding.feedMessage.setVisibility(feedVisibility);
+        binding.feedProgress.setVisibility(feedVisibility);
+        binding.advisoryPanel.setVisibility(showingAdvisory ? View.VISIBLE : View.GONE);
     }
 
     private void setupFilters() {
         bindSpinner(binding.typeFilter, new String[]{"All types", "FLOOD", "BLOCKED_ROAD", "FALLEN_TREE"});
-        bindSpinner(binding.statusFilter, new String[]{"All status", "ACTIVE", "RESOLVED"});
+        bindSpinner(binding.statusFilter, new String[]{"All status", "ACTIVE", "EXPIRED", "RESOLVED"});
         bindSpinner(binding.sortFilter, new String[]{"Most recent", "Nearest first"});
         bindSpinner(binding.severityFilter, new String[]{"All severity", "LOW", "MEDIUM", "HIGH"});
         bindSpinner(binding.zoneFilter, new String[]{"All zones"});
@@ -114,14 +160,27 @@ public final class ReportsFragment extends Fragment {
     }
 
     private void startZonesListener() {
+        if (zoneListener != null) return;
+        long expectedView = viewGeneration;
+        long request = ++zoneListenerGeneration;
         zoneListener = repository.listenZones((snapshot, error) -> {
-            if (!isAdded() || binding == null || snapshot == null) return;
+            if (!isAdded() || binding == null || expectedView != viewGeneration
+                || request != zoneListenerGeneration || error != null || snapshot == null) return;
+            Map<String, String> remoteNames = new HashMap<>();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
                 CampusZone zone = document.toObject(CampusZone.class);
-                if (zone != null && zone.name != null) zoneNames.put(document.getId(), zone.name);
+                if (zone != null && zone.name != null && !zone.name.trim().isEmpty()) {
+                    remoteNames.put(document.getId(), zone.name.trim());
+                }
             }
+            zoneNames.clear();
+            zoneNames.putAll(bundledZoneNames);
+            zoneNames.putAll(remoteNames);
+            refreshZoneDisplayNames(publicItems);
+            refreshZoneDisplayNames(ownItems);
             updateZoneFilter();
             renderFeed();
+            renderAdvisoryAnswer();
         });
     }
 
@@ -130,6 +189,7 @@ public final class ReportsFragment extends Fragment {
             for (CampusMapEntry entry : new CampusMapRepository(requireContext()).loadBundledEntries()) {
                 if (!entry.landmark) {
                     zoneLocations.put(entry.id, entry);
+                    bundledZoneNames.put(entry.id, entry.name);
                     zoneNames.putIfAbsent(entry.id, entry.name);
                 }
             }
@@ -138,50 +198,146 @@ public final class ReportsFragment extends Fragment {
         }
     }
 
+    private void refreshZoneDisplayNames(List<ReportListItem> items) {
+        for (int index = 0; index < items.size(); index++) {
+            ReportListItem item = items.get(index);
+            String currentName = item.zoneId == null ? null : zoneNames.get(item.zoneId);
+            if (currentName == null || currentName.equals(item.zoneName)) continue;
+            items.set(index, new ReportListItem(item.id, item.zoneId, currentName, item.incidentType,
+                item.severity, item.status, item.verificationStatus, item.createdAt, item.description,
+                item.publicProjection, item.confirmCount, item.clearedCount, item.voteTotalsAvailable,
+                item.communityStatus, item.syntheticDemo, item.syntheticLabel, item.aiAssessmentStatus,
+                item.aiModelLabel, item.aiConfidence, item.aiModelVersion, item.aiSummary));
+        }
+    }
+
     private void updateZoneFilter() {
+        if (binding == null) return;
         updatingSpinners = true;
         String current = binding.zoneFilter.getSelectedItem() == null ? "All zones" : String.valueOf(binding.zoneFilter.getSelectedItem());
         List<String> values = new ArrayList<>();
         values.add("All zones");
-        zoneIds.clear();
-        for (Map.Entry<String, String> entry : zoneNames.entrySet()) {
+        List<Map.Entry<String, String>> zones = new ArrayList<>(zoneNames.entrySet());
+        zones.sort((left, right) -> String.CASE_INSENSITIVE_ORDER.compare(left.getValue(), right.getValue()));
+        for (Map.Entry<String, String> entry : zones) {
             values.add(entry.getValue());
-            zoneIds.add(entry.getKey());
         }
-        Collections.sort(values.subList(1, values.size()), String.CASE_INSENSITIVE_ORDER);
         binding.zoneFilter.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, values));
         int index = values.indexOf(current);
         if (index >= 0) binding.zoneFilter.setSelection(index, false);
         updatingSpinners = false;
     }
 
-    private void startReportListener() {
-        if (reportListener != null) reportListener.remove();
-        publicItems.clear();
-        ownItems.clear();
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) {
-            binding.feedProgress.setVisibility(View.GONE);
-            binding.feedMessage.setText(R.string.report_guest_feed);
+    private List<CampusInformationQuery.ZoneReference> zoneReferences() {
+        List<CampusInformationQuery.ZoneReference> zones = new ArrayList<>();
+        for (Map.Entry<String, String> zone : zoneNames.entrySet()) {
+            CampusMapEntry entry = zoneLocations.get(zone.getKey());
+            zones.add(new CampusInformationQuery.ZoneReference(zone.getKey(), zone.getValue(),
+                entry == null ? null : entry.zoneType));
+        }
+        return zones;
+    }
+
+    private void restartPublicReportListener() {
+        stopPublicReportListener();
+        startPublicReportListener();
+    }
+
+    private void startPublicReportListener() {
+        if (binding == null || publicReportListener != null) return;
+        long expectedView = viewGeneration;
+        long request = ++publicListenerGeneration;
+        publicReportsLoading = true;
+        publicReportsLoaded = false;
+        publicReportsError = null;
+        renderFeed();
+        renderAdvisoryAnswer();
+        publicReportListener = repository.listenPublic((snapshot, error) -> {
+            if (!isAdded() || binding == null || expectedView != viewGeneration
+                || request != publicListenerGeneration) return;
+            if (error != null) {
+                publicReportsLoading = false;
+                publicReportsLoaded = false;
+                publicReportsError = error;
+                renderFeed();
+                renderAdvisoryAnswer();
+                return;
+            }
+            if (snapshot == null) return;
+            List<ReportListItem> incoming = new ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) incoming.add(mapReport(document, false));
+            // Replace the cache atomically from this current listener snapshot. Never retain a prior query result.
+            publicItems.clear();
+            publicItems.addAll(incoming);
+            publicReportsLoading = false;
+            publicReportsLoaded = true;
+            publicReportsError = null;
+            renderFeed();
+            renderAdvisoryAnswer();
+        });
+    }
+
+    private void stopPublicReportListener() {
+        publicListenerGeneration++;
+        if (publicReportListener != null) publicReportListener.remove();
+        publicReportListener = null;
+        publicReportsLoading = false;
+        publicReportsLoaded = false;
+        publicReportsError = null;
+    }
+
+    private void startMineReportListener() {
+        if (binding == null) return;
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        if (user == null || user.isAnonymous()) {
+            stopMineReportListener();
+            ownReportsLoaded = true;
+            ownReportsError = null;
             renderFeed();
             return;
         }
-        binding.feedProgress.setVisibility(View.VISIBLE);
-        EventListener<QuerySnapshot> listener = (snapshot, error) -> {
-            if (!isAdded() || binding == null) return;
-            binding.feedProgress.setVisibility(View.GONE);
+        String uid = user.getUid();
+        if (mineReportListener != null && uid.equals(attachedMineUid)) return;
+        stopMineReportListener();
+        attachedMineUid = uid;
+        ownReportsLoading = true;
+        ownReportsLoaded = false;
+        ownReportsError = null;
+        long expectedView = viewGeneration;
+        long request = ++mineListenerGeneration;
+        renderFeed();
+        mineReportListener = repository.listenMine(uid, (snapshot, error) -> {
+            if (!isAdded() || binding == null || expectedView != viewGeneration
+                || request != mineListenerGeneration || !showingMine
+                || auth == null || auth.getCurrentUser() == null
+                || !uid.equals(auth.getCurrentUser().getUid())) return;
+            ownReportsLoading = false;
             if (error != null) {
-                binding.feedMessage.setText(R.string.report_submission_failed);
+                ownReportsLoaded = false;
+                ownReportsError = error;
                 renderFeed();
                 return;
             }
             if (snapshot == null) return;
-            List<ReportListItem> target = showingMine ? ownItems : publicItems;
-            target.clear();
-            for (DocumentSnapshot document : snapshot.getDocuments()) target.add(mapReport(document, showingMine));
+            List<ReportListItem> incoming = new ArrayList<>();
+            for (DocumentSnapshot document : snapshot.getDocuments()) incoming.add(mapReport(document, true));
+            ownItems.clear();
+            ownItems.addAll(incoming);
+            ownReportsLoaded = true;
+            ownReportsError = null;
             renderFeed();
-        };
-        reportListener = showingMine ? repository.listenMine(user.getUid(), listener) : repository.listenPublic(listener);
+        });
+    }
+
+    private void stopMineReportListener() {
+        mineListenerGeneration++;
+        if (mineReportListener != null) mineReportListener.remove();
+        mineReportListener = null;
+        attachedMineUid = null;
+        ownReportsLoading = false;
+        ownReportsLoaded = false;
+        ownReportsError = null;
+        ownItems.clear();
     }
 
     private ReportListItem mapReport(DocumentSnapshot doc, boolean mine) {
@@ -192,17 +348,56 @@ public final class ReportsFragment extends Fragment {
         String verification = doc.getString("verificationStatus");
         Long confirmCount = doc.getLong("confirmCount");
         Long clearedCount = doc.getLong("clearedCount");
+        Map<?, ?> assessment = doc.get("aiAssessment") instanceof Map
+            ? (Map<?, ?>) doc.get("aiAssessment") : Collections.emptyMap();
+        String assessmentStatus = value(doc.getString("aiAssessmentStatus"),
+            value((String) assessment.get("status"), verification));
+        String modelLabel = value(doc.getString("aiModelLabel"), (String) assessment.get("modelLabel"));
+        Double confidence = doc.getDouble("aiConfidence");
+        if (confidence == null && assessment.get("confidence") instanceof Number)
+            confidence = ((Number) assessment.get("confidence")).doubleValue();
+        String modelVersion = value(doc.getString("aiModelVersion"), (String) assessment.get("modelVersion"));
+        String summary = value(doc.getString("aiAssessmentSummary"), doc.getString("aiSummary"));
+        Boolean synthetic = doc.getBoolean("isSyntheticDemo");
+        String syntheticLabel = doc.getString("syntheticLabel");
+        boolean syntheticDemo = CommunityReportLabels.isSyntheticDemo(synthetic, syntheticLabel,
+            doc.getString("publicationMode"), doc.getString("title"));
         return new ReportListItem(doc.getId(), zoneId, zoneNames.getOrDefault(zoneId, value(zoneId, "Unknown zone")),
             type, severity, status, verification, doc.getTimestamp("createdAt"),
             mine ? doc.getString("description") : null, !mine,
             confirmCount == null ? 0 : confirmCount.intValue(), clearedCount == null ? 0 : clearedCount.intValue(),
-            doc.getTimestamp("votesUpdatedAt") != null);
+            doc.getTimestamp("votesUpdatedAt") != null, doc.getString("communityStatus"),
+            syntheticDemo, syntheticDemo ? CommunityReportLabels.syntheticLabel(syntheticLabel) : syntheticLabel, assessmentStatus,
+            modelLabel, confidence, modelVersion, summary);
     }
 
     private String value(String current, String fallback) { return current == null ? fallback : current; }
 
     private void renderFeed() {
         if (binding == null || showingAdvisory) return;
+        FirebaseUser user = auth == null ? null : auth.getCurrentUser();
+        boolean loading = showingMine ? ownReportsLoading : publicReportsLoading;
+        boolean loaded = showingMine ? ownReportsLoaded : publicReportsLoaded;
+        FirebaseFirestoreException error = showingMine ? ownReportsError : publicReportsError;
+        if (showingMine && (user == null || user.isAnonymous()) && !loading && error == null) {
+            binding.feedProgress.setVisibility(View.GONE);
+            binding.feedMessage.setText(R.string.report_guest_feed);
+            adapter.submit(Collections.emptyList(), user == null ? null : user.getUid(), false);
+            return;
+        }
+        if (loading || !loaded && error == null) {
+            binding.feedProgress.setVisibility(View.VISIBLE);
+            binding.feedMessage.setText(R.string.report_feed_loading);
+            adapter.submit(Collections.emptyList(), user == null ? null : user.getUid(), false);
+            return;
+        }
+        binding.feedProgress.setVisibility(View.GONE);
+        if (error != null) {
+            binding.feedMessage.setText(isAccessError(error)
+                ? R.string.report_feed_access_denied : R.string.report_feed_network_error);
+            adapter.submit(Collections.emptyList(), user == null ? null : user.getUid(), false);
+            return;
+        }
         List<ReportListItem> source = showingMine ? ownItems : publicItems;
         List<ReportListItem> visible = new ArrayList<>();
         String type = String.valueOf(binding.typeFilter.getSelectedItem());
@@ -231,9 +426,13 @@ public final class ReportsFragment extends Fragment {
             else binding.feedMessage.setText("");
         }
         if (visible.isEmpty() && !source.isEmpty()) binding.feedMessage.setText(R.string.report_empty_public);
-        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         boolean canVote = user != null && ReportPolicy.canSubmit(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail());
         adapter.submit(visible, user == null ? null : user.getUid(), canVote && !showingMine);
+    }
+
+    private boolean isAccessError(FirebaseFirestoreException error) {
+        return error != null && ReportQueryErrorPolicy.classify(error.getCode().name())
+            == ReportQueryErrorPolicy.Category.ACCESS_DENIED;
     }
 
     private Comparator<ReportListItem> recentComparator() {
@@ -283,8 +482,18 @@ public final class ReportsFragment extends Fragment {
         String time = item.createdAt == null ? "Time unavailable" : item.createdAt.toDate().toString();
         String body = "Zone: " + item.zoneName + "\nIncident: " + item.incidentType + "\nReported severity: " + item.severity
             + "\nStatus: " + item.status + "\nReported: " + time + "\nYour vote on this device/account: " + yourVote
-            + "\nAI assessment: " + value(item.verificationStatus, "Not assessed or not included in the public projection")
-            + "\n\n" + (item.publicProjection ? getString(R.string.report_public_notice) : getString(R.string.report_pending_notice));
+            + (item.syntheticDemo ? "\n" + value(item.syntheticLabel, "TEST ONLY – Simulated incident") : "")
+            + "\nAssessment: " + CommunityReportLabels.assessment(item.aiAssessmentStatus)
+            + (item.aiModelLabel == null ? "" : "\nModel label: " + item.aiModelLabel)
+            + (item.aiConfidence == null ? "" : "\nModel confidence: " + Math.round(item.aiConfidence * 100) + "%")
+            + (item.aiModelVersion == null ? "" : "\nModel version: " + item.aiModelVersion)
+            + (item.aiSummary == null ? "" : "\n\n" + item.aiSummary)
+            + (item.communityStatus == null || "UNVERIFIED".equals(item.communityStatus) ? ""
+                : "\nCommunity status: " + CommunityReportLabels.community(item.communityStatus))
+            + ("CLEARED_REPORTED".equals(item.communityStatus) ? "\nCommunity cleared votes do not establish that the location is safe." : "")
+            + (item.publicProjection ? "\n\nCommunity report. This is not official UM verification." : "");
+        if (item.publicProjection) body += "\nConfirmations: " + item.confirmCount + " · Cleared reports: " + item.clearedCount;
+        body += "\n\n" + (item.publicProjection ? getString(R.string.report_public_notice) : getString(R.string.report_pending_notice));
         if (!item.publicProjection && item.description != null) body += "\n\nDescription: " + item.description;
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
             .setTitle(R.string.report_detail_title).setMessage(body).setPositiveButton(android.R.string.ok, null);
@@ -354,45 +563,141 @@ public final class ReportsFragment extends Fragment {
     private SharedPreferences getVoteStore() { return requireContext().getSharedPreferences("local_vote_feedback", Context.MODE_PRIVATE); }
 
     private void answerQuestion() {
-        String question = binding.questionInput.getText() == null ? "" : binding.questionInput.getText().toString().trim();
-        if (TextUtils.isEmpty(question)) { binding.advisoryAnswer.setText(R.string.advisory_no_data); return; }
-        String lower = question.toLowerCase(Locale.ROOT);
-        List<ReportListItem> candidates = new ArrayList<>(publicItems);
-        String zoneMatch = null;
-        for (Map.Entry<String, String> zone : zoneNames.entrySet()) {
-            if (lower.contains(zone.getValue().toLowerCase(Locale.ROOT))) { zoneMatch = zone.getValue(); break; }
-        }
-        String typeMatch = lower.contains("blocked road") || lower.contains("blocked roads") ? "BLOCKED_ROAD" : null;
-        StringBuilder answer = new StringBuilder();
-        answer.append(getString(R.string.advisory_data_based)).append("\n\n");
-        int count = 0;
-        for (ReportListItem item : candidates) {
-            if (!"ACTIVE".equals(item.status)) continue;
-            if (zoneMatch != null && !zoneMatch.equals(item.zoneName)) continue;
-            if (typeMatch != null && !typeMatch.equals(item.incidentType)) continue;
-            count++;
-            String time = item.createdAt == null ? "time unavailable" : android.text.format.DateUtils.getRelativeTimeSpanString(item.createdAt.toDate().getTime()).toString();
-            answer.append("• ").append(item.zoneName).append(" — ").append(item.incidentType.replace('_', ' '))
-                .append(", reported ").append(time).append(".\n");
-        }
-        if (count == 0) answer.append(getString(R.string.advisory_no_data));
-        else answer.append("\nA published community report is not a verified road condition.");
-        binding.advisoryAnswer.setText(answer.toString());
+        if (binding == null) return;
+        String question = binding.questionInput.getText() == null ? "" : binding.questionInput.getText().toString();
+        answerQuestion(question);
         InputMethodManager keyboard = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
         if (keyboard != null && binding.questionInput.getWindowToken() != null) keyboard.hideSoftInputFromWindow(binding.questionInput.getWindowToken(), 0);
     }
 
+    private void answerQuestion(String question) {
+        lastAdvisoryQuestion = question == null ? "" : question.trim();
+        renderAdvisoryAnswer();
+    }
+
+    private void runQuickSearch(int queryResource) {
+        if (binding == null) return;
+        String query = getString(queryResource);
+        binding.questionInput.setText(query);
+        answerQuestion(query);
+    }
+
+    private void renderAdvisoryAnswer() {
+        if (binding == null) return;
+        CampusInformationQuery.ParsedQuestion query = CampusInformationQuery.parse(lastAdvisoryQuestion, zoneReferences());
+        if (query.recognition == CampusInformationQuery.Recognition.EMPTY) {
+            binding.advisoryAnswer.setText(R.string.advisory_enter_question);
+            return;
+        }
+        if (query.recognition == CampusInformationQuery.Recognition.UNRECOGNIZED) {
+            binding.advisoryAnswer.setText(R.string.advisory_unrecognized);
+            return;
+        }
+        if (query.recognition == CampusInformationQuery.Recognition.AMBIGUOUS) {
+            binding.advisoryAnswer.setText(R.string.advisory_ambiguous_zone);
+            return;
+        }
+        if (publicReportsError != null) {
+            binding.advisoryAnswer.setText(isAccessError(publicReportsError)
+                ? R.string.advisory_access_unavailable : R.string.advisory_network_failure);
+            return;
+        }
+        if (publicReportsLoading || !publicReportsLoaded) {
+            binding.advisoryAnswer.setText(R.string.advisory_loading);
+            return;
+        }
+
+        List<ReportListItem> matches = CampusInformationQuery.filterActive(publicItems, query);
+        if (matches.isEmpty()) {
+            switch (CampusInformationQuery.emptyResult(publicItems, query)) {
+                case NO_PUBLISHED_REPORTS:
+                    binding.advisoryAnswer.setText(R.string.advisory_no_published_reports);
+                    break;
+                case NO_ZONE_MATCHES:
+                    binding.advisoryAnswer.setText(getString(R.string.advisory_no_zone_reports, query.zone.name));
+                    break;
+                case NO_BLOCKED_ROADS:
+                    binding.advisoryAnswer.setText(R.string.advisory_no_blocked_road_reports);
+                    break;
+                case NO_ACTIVE_REPORTS:
+                default:
+                    binding.advisoryAnswer.setText(R.string.advisory_no_active_reports);
+                    break;
+            }
+            return;
+        }
+        if (query.nearby) {
+            currentLocation = getLastKnownLocation();
+            if (currentLocation == null) {
+                binding.advisoryAnswer.setText(R.string.advisory_nearby_location_unavailable);
+                return;
+            }
+            matches = nearestReports(matches);
+            if (matches.isEmpty() && !publicItems.isEmpty()) {
+                binding.advisoryAnswer.setText(R.string.advisory_nearby_unavailable);
+                return;
+            }
+        }
+
+        StringBuilder answer = new StringBuilder(getString(R.string.advisory_data_based)).append("\n\n");
+        if (query.nearby) answer.append(getString(R.string.advisory_nearby_basis)).append("\n\n");
+        for (ReportListItem item : matches) {
+            String time = item.createdAt == null ? getString(R.string.report_time_unavailable)
+                : android.text.format.DateUtils.getRelativeTimeSpanString(item.createdAt.toDate().getTime()).toString();
+            answer.append("• ").append(item.zoneName == null ? getString(R.string.advisory_unknown_zone) : item.zoneName)
+                .append(" — ").append(item.incidentType == null ? "incident" : item.incidentType.replace('_', ' '))
+                .append(", reported ").append(time).append(".\n");
+        }
+        answer.append("\n").append(getString(R.string.advisory_unverified_notice));
+        binding.advisoryAnswer.setText(answer.toString());
+    }
+
+    private List<ReportListItem> nearestReports(List<ReportListItem> reports) {
+        List<ReportListItem> sorted = new ArrayList<>();
+        for (ReportListItem report : reports) {
+            CampusMapEntry entry = zoneLocations.get(report.zoneId);
+            if (entry != null && entry.location != null) sorted.add(report);
+        }
+        sorted.sort(Comparator.comparingDouble(this::distanceTo));
+        if (sorted.size() > 5) return new ArrayList<>(sorted.subList(0, 5));
+        return sorted;
+    }
+
     private void loadWeather(boolean force) {
+        if (binding == null) return;
+        long expectedView = viewGeneration;
         binding.weatherSummary.setText(R.string.weather_loading);
         new com.um.floodwatch.ui.advisory.WeatherRepository(requireContext()).load(force, result -> {
-            if (binding == null || !isAdded()) return;
+            if (binding == null || !isAdded() || expectedView != viewGeneration) return;
             binding.weatherSummary.setText(result.displayText(requireContext()));
         });
     }
 
+    @Override public void onSaveInstanceState(@NonNull Bundle outState) {
+        if (binding != null) {
+            outState.putInt(STATE_SELECTED_TAB, binding.reportsTabs.getCheckedButtonId());
+            CharSequence input = binding.questionInput.getText();
+            outState.putString(STATE_ADVISORY_QUESTION, input == null ? lastAdvisoryQuestion : input.toString());
+        } else {
+            outState.putInt(STATE_SELECTED_TAB, showingMine ? R.id.tab_mine
+                : showingAdvisory ? R.id.tab_advisory : R.id.tab_public);
+            outState.putString(STATE_ADVISORY_QUESTION, lastAdvisoryQuestion);
+        }
+        super.onSaveInstanceState(outState);
+    }
+
     @Override public void onDestroyView() {
-        if (reportListener != null) reportListener.remove();
+        viewGeneration++;
+        stopPublicReportListener();
+        stopMineReportListener();
+        publicItems.clear();
         if (zoneListener != null) zoneListener.remove();
+        zoneListener = null;
+        zoneListenerGeneration++;
+        if (auth != null && authStateListener != null) auth.removeAuthStateListener(authStateListener);
+        authStateListener = null;
+        auth = null;
+        adapter = null;
         binding = null;
         super.onDestroyView();
     }

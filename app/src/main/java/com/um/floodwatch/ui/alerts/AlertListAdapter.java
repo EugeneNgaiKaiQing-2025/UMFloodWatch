@@ -7,6 +7,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import com.um.floodwatch.R;
 import com.um.floodwatch.databinding.ItemAlertBinding;
+import com.um.floodwatch.ui.report.CommunityReportLabels;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -43,6 +44,10 @@ public final class AlertListAdapter extends RecyclerView.Adapter<AlertListAdapte
                 return Objects.equals(oldItem.title, newItem.title) && Objects.equals(oldItem.message, newItem.message)
                     && Objects.equals(oldItem.zoneId, newItem.zoneId) && Objects.equals(oldItem.severity, newItem.severity)
                     && Objects.equals(oldItem.createdAt, newItem.createdAt) && Objects.equals(oldItem.expiresAt, newItem.expiresAt)
+                    && Objects.equals(oldItem.sourceType, newItem.sourceType)
+                    && Objects.equals(oldItem.communityStatus, newItem.communityStatus)
+                    && oldItem.syntheticDemo == newItem.syntheticDemo
+                    && Objects.equals(oldItem.syntheticLabel, newItem.syntheticLabel)
                     && oldRead.contains(oldItem.id) == nextRead.contains(newItem.id)
                     && Objects.equals(zoneNamesFor(oldItem, oldNames), zoneNamesFor(newItem, nextNames));
             }
@@ -68,9 +73,22 @@ public final class AlertListAdapter extends RecyclerView.Adapter<AlertListAdapte
         String severity = item.severity == null ? holder.binding.getRoot().getContext().getString(R.string.status_unknown) : item.severity;
         String timestamp = item.createdAt == null ? holder.binding.getRoot().getContext().getString(R.string.report_time_unavailable)
             : android.text.format.DateUtils.getRelativeTimeSpanString(item.createdAt.toDate().getTime()).toString();
-        holder.binding.alertTitle.setText(item.title == null || item.title.trim().isEmpty() ? holder.binding.getRoot().getContext().getString(R.string.alert_default_title) : item.title);
-        holder.binding.alertMeta.setText(holder.binding.getRoot().getContext().getString(R.string.alert_metadata_format,
-            zone, severity, timestamp, holder.binding.getRoot().getContext().getString(read ? R.string.alert_read : R.string.alert_new)));
+        String title = item.title == null || item.title.trim().isEmpty()
+            ? holder.binding.getRoot().getContext().getString(R.string.alert_default_title) : item.title;
+        if (item.syntheticDemo) title = item.syntheticLabel == null || item.syntheticLabel.trim().isEmpty()
+            ? holder.binding.getRoot().getContext().getString(R.string.alert_synthetic_demo_title) : item.syntheticLabel;
+        holder.binding.alertTitle.setText(title);
+        android.content.Context context = holder.binding.getRoot().getContext();
+        String metadata = context.getString(R.string.alert_metadata_format, zone, severity, timestamp,
+            context.getString(read ? R.string.alert_read : R.string.alert_new));
+        String source = "COMMUNITY_ADVISORY".equals(item.sourceType)
+            ? context.getString(R.string.alert_source_community_advisory)
+            : item.sourceType == null ? context.getString(R.string.alert_source_unavailable) : item.sourceType;
+        metadata = item.communityStatus == null
+            ? context.getString(R.string.alert_metadata_source_format, metadata, source)
+            : context.getString(R.string.alert_metadata_source_community_status_format,
+                metadata, source, CommunityReportLabels.community(item.communityStatus));
+        holder.binding.alertMeta.setText(metadata);
         holder.binding.alertMessage.setText(item.message == null ? holder.binding.getRoot().getContext().getString(R.string.alert_details_unavailable) : item.message);
         holder.binding.getRoot().setAlpha(read ? 0.82f : 1f);
         holder.binding.alertDetails.setOnClickListener(v -> click.onClick(item));

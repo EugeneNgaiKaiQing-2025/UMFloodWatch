@@ -9,6 +9,9 @@ public class Alert {
     public String message;
     public String severity;
     public String sourceType;
+    public String communityStatus;
+    public Boolean isSyntheticDemo;
+    public String syntheticLabel;
     public String alternativeZoneId;
     public Boolean isActive;
     public Timestamp createdAt;

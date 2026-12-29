@@ -12,24 +12,41 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    buildFeatures { viewBinding = true; buildConfig = true }
-    buildTypes {
-        getByName("debug") {
-            val localEmulators = providers.gradleProperty("localFirebaseEmulators").orNull == "true"
-            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", localEmulators.toString())
-        }
-        getByName("release") {
+    flavorDimensions += "environment"
+    productFlavors {
+        create("production") {
+            dimension = "environment"
+            buildConfigField("boolean", "IS_DEVELOPMENT_BUILD", "false")
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
         }
+        create("development") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            buildConfigField("boolean", "IS_DEVELOPMENT_BUILD", "true")
+            buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "true")
+        }
     }
+    buildFeatures { viewBinding = true; buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+// Only the production flavor consumes the registered Firebase Android app config.
+// The development flavor initializes explicit local-only FirebaseOptions in Application.
+tasks.configureEach {
+    if (name.startsWith("processDevelopment") && name.endsWith("GoogleServices")) {
+        enabled = false
+    }
+}
+
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
     implementation(platform("com.google.firebase:firebase-bom:34.7.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")

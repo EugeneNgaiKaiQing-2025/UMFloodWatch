@@ -8,7 +8,7 @@ These services are for controlled development against Firebase Authentication an
 - Python 3.11 with the pinned dependencies in `requirements.txt` to run the actual CPU image model.
 - The Firebase Auth and Firestore Emulators from `tools/firestore-tests`.
 
-The image assessment service is a local CPU model. Its binary image class is an assistive signal only. It does not assign severity, confirm the location, estimate water depth, resolve incidents or establish route safety.
+The image assessment service is a local CPU model. Its binary image class is an assistive signal only. It does not assign severity, confirm the location, estimate water depth, resolve incidents or establish route safety. A successful eligible FLOOD assessment may trigger a sanitized, unverified community projection and a `COMMUNITY_ADVISORY`; it is not official UM verification. Other incident types, non-flood images, low-confidence output and model failures are held for exception review.
 
 ## Start the emulator workflow
 
@@ -48,13 +48,17 @@ Firebase Cloud Storage is not used because the current Firebase plan/requirement
 
 ## Local review and moderation
 
-Only a local operator with the shell token may publish a report, resolve it with a source URL, or update a campus zone to `UNKNOWN`, `CAUTION`, or `UNSAFE` with a reason and expiry. The local tool deliberately cannot promote a zone to `SAFE`. These operations are local demonstration controls, not a production moderation system. Example commands are:
+Only a local operator with the shell token may manually publish an exception with a reason/source, mark an Emulator report as a synthetic demo, resolve it, expire stale reports, or update a campus zone to `UNKNOWN`, `CAUTION`, or `UNSAFE` with a reason and expiry. The local tool deliberately cannot promote a zone to `SAFE`. These operations are local demonstration controls, not a production moderation system. Example commands are:
 
 - `node moderate.cjs publish <reportId> "review reason of at least 20 characters" "<official source URL>"`
 - `node moderate.cjs resolve <reportId> "review reason of at least 20 characters" "<official source URL>"`
 - `node moderate.cjs zone <zoneId> CAUTION UNKNOWN "review reason of at least 20 characters" "<official source URL>" 60`
+- `node moderate.cjs publish-demo <reportId>`
+- `node moderate.cjs expire-stale`
 
-The moderation token is not a Firebase credential. It is a local development secret and must not be committed or pasted into chat. Publication requires a reason and HTTPS source and records a private review document. The service creates a minimized `public_reports` projection and an expiring alert. Vote totals are recomputed from create-only vote documents after a verified member vote. The service does not automatically resolve incidents, trust an AI prediction as proof, or mark a location safe.
+The moderation token is not a Firebase credential. It is a local development secret and must not be committed or pasted into chat. Manual exception publication requires a reason and HTTPS source and records a private review document. AI-automatic publication and the synthetic-demo path do not invent a source URL. Synthetic projection and advisory text uses `TEST ONLY – Simulated incident`, and the app suppresses OS notifications for that synthetic marker. Vote totals are recomputed from independent, create-only vote documents. Configurable local thresholds default to three CONFIRM or three CLEARED votes, with a minimum of two. A balanced threshold conflict is surfaced as `CONFLICTING_EVIDENCE`; `CLEARED_REPORTED` does not mean safe or resolved. The adapter never changes authoritative zone status because of AI output or votes.
+
+The current demonstration environment defaults are `FLOODWATCH_MIN_AI_CONFIDENCE=0.70`, `FLOODWATCH_CONFIRM_THRESHOLD=3`, `FLOODWATCH_CLEARED_THRESHOLD=3`, and `FLOODWATCH_REPORT_TTL_HOURS=24`. The confidence threshold is uncalibrated and must not be adopted as a production threshold.
 
 ## Remaining external setup
 

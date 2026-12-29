@@ -13,9 +13,10 @@ Updated 28 December 2026.
 
 | Check | Actual result | Scope |
 | --- | --- | --- |
-| `:app:assembleDebug` | Passed | Debug APK built at `app/build/outputs/apk/debug/app-debug.apk` |
-| `:app:testDebugUnitTest` | 25/25 passed | Model compatibility, policy, route, advisory and report tests |
-| `:app:lintDebug` | Passed, 0 errors and 11 warnings | Eight dependency-version recommendations, one root-frame suggestion and two intentional surface-background overdraw notices |
+| `:app:assembleProductionDebug` and `:app:assembleDevelopmentDebug` | Passed | Separate APKs at `app/build/outputs/apk/production/debug/app-production-debug.apk` and `app/build/outputs/apk/development/debug/app-development-debug.apk` |
+| `:app:testProductionDebugUnitTest` | 28/28 passed | Production flavor regression suite |
+| `:app:testDevelopmentDebugUnitTest` | 28/28 passed | Development flavor regression suite, including report-label cases |
+| `:app:lintProductionDebug` and `:app:lintDevelopmentDebug` | Passed, 0 errors and 11 warnings per flavor | Eight pinned dependency-version advisories, one root-frame suggestion and two intentional surface-background overdraw notices |
 | Firestore deny-all baseline | 4/4 passed | Frozen baseline remains separate from the proposed policy |
 | Proposed Firestore policy | 15/15 passed | Local emulator only |
 | Proposed Firestore validation | 11/11 passed | Local emulator only |
@@ -27,11 +28,22 @@ Updated 28 December 2026.
 | M04 policy unit tests | 4/4 passed | Deterministic assessment thresholds and fail-closed behavior |
 | Local service unit tests | 8/8 passed | Assessment policy, image metadata sanitization, local storage and mocked authenticated Cloudinary adapter |
 | Android UI smoke | Passed | Navigation, report form, advisory/weather, alerts, route candidates, contacts, marker and zone detail, location state, rotation and offline list fallback |
+| `node alerts-tabs-ui-smoke.cjs` | Passed | DEV-only tab transitions, rapid switching, rotation, return navigation, and Reports tab visibility; no report or Firebase writes |
 | Emulator read load check | 100/100 requests per endpoint passed | `campus_zones` p50/p95 1295/1302 ms; `alerts` 1162/1165 ms. Emulator REST only, no rules or production contention measured |
 
-Firestore baseline, proposed policy and validation passed 4/4, 15/15 and 11/11. M01–M04 plus the local-backend emulator workflow passed 6/6. Together, the Firestore rules and Auth/Firestore integration suites contain 36 passing cases. Android JVM tests passed 25/25, including four account classification tests. The M04 local assessment-policy tests passed 4/4, and the local service unit suite passed 8/8. These counts describe different test layers and are not evidence of production readiness.
+Firestore baseline, proposed policy and validation passed 4/4, 15/15 and 11/11. M01–M04 plus the local-backend emulator workflow passed 6/6. Together, the Firestore rules and Auth/Firestore integration suites contain 36 passing cases. Android JVM tests passed 28/28 per production and development flavor, including the three community-report label cases. The M04 local assessment-policy tests passed 4/4, and the local service unit suite passed 8/8. These counts describe different test layers and are not evidence of production readiness.
 
 The latest full Gradle invocation completed successfully with JBR 21.0.13.1 and Gradle 8.9. The Android Studio bundled `jbr` path now resolves to JDK 25, so the verified JBR 21 installation at `C:\Users\SCSM11\.jdks\jbr-21.0.13.1` was selected only for the current command session. A separate attempted Gradle 8.9 run under JDK 25 failed with `25.0.3`; no source or build configuration was changed for that environment error. The final JBR 21 run succeeded. Lint completed with 0 errors and 11 warnings. Kotlin metadata 2.2.0 versus 2.0.0 diagnostics appeared while inspecting MapLibre, then the configured lint task completed successfully. No dependency versions were changed to silence the eight advisory warnings.
+
+## Production and development variant verification · 28 December 2026
+
+Both variants were built with Android Studio JBR 21.0.13.1 and Gradle 8.9. Generated BuildConfig confirms production uses `com.um.floodwatch` with emulator routing disabled, while development uses `com.um.floodwatch.dev` with emulator routing enabled. The production APK uses the existing `google-services.json`; `processDevelopmentDebugGoogleServices` is skipped and `FloodWatchApplication` initializes a local-only Firebase app for `umfloodwatch-5b713`, then points Auth and Firestore to the Android Emulator host. The development header shows a DEV badge. The normal FirebaseInitProvider reports no default options before the explicit development initializer runs; the app then logs its local Auth/Firestore emulator routing.
+
+The development APK is installed beside the pre-existing production package. The installed development APK SHA-256 matched the newly built APK. The production package remained installed and was not replaced. Local Auth, Firestore, trusted backend and CPU model services were already healthy on ports 9099, 8080, 8787 and 8788. Read-only Emulator checks confirmed 18 campus zones, the existing verified synthetic student account and profile with three subscriptions including `gate-kl`, and the preserved `J9FrwhdINc5vUJ87NEch` private/public report with its alert. No emulator services were restarted and no report was created.
+
+A fictional image remains available in the emulator Gallery at `Pictures/UMFloodWatchTest/TEST_ONLY_Fictional_Flood_CampusRoad_20261228.png`; it was not submitted. The focused DEV UI smoke now passes Alerts → Routes → Alerts, Alerts → Contacts → Alerts, Routes → Contacts → Routes, Contacts → Routes → Alerts, repeated rapid switching, selected-panel restoration through landscape/portrait rotation, return from Map/Reports, and Reports Public/My reports/Advisory visibility. It restores the emulator orientation and leaves the DEV app on the Alerts panel. The script only taps UI controls and does not submit reports or clear app/Firebase data.
+
+After the UI run, a read-only check found two active report records, including the preserved J9 record, and two public projections/alerts. The test script never opens the incident form or submits a report. The origin of the second local record was not determined and the record was left untouched. Visual styling still remains available for the user's manual inspection.
 
 ## UI evidence
 

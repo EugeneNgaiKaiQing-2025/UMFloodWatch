@@ -2,7 +2,7 @@
 
 ## Review state
 
-Prepared 26 December 2026 from the bundled review asset. Place names were checked against the Universiti Malaya campus map in the [2025/2026 UM guidebook](https://medicine.um.edu.my/pdf/handbook_ug/GB_MBBS_2025_15102024.pdf#page=76) and corresponding OpenStreetMap objects from the snapshot recorded below. This is a source and schema review. On-campus entrance-point accuracy, naming preferences and suitability for operational use still require UM/team review. No human field verification is claimed.
+Prepared 26 December 2026 from the bundled review asset. Place names were compared with the Universiti Malaya campus map in the [2025/2026 UM guidebook](https://medicine.um.edu.my/pdf/handbook_ug/GB_MBBS_2025_15102024.pdf#page=76) and corresponding OpenStreetMap objects from the snapshot recorded below. The KK1 display label was subsequently changed on 28 December 2026 at the user’s direction and has not been independently validated. This is a source and schema review. On-campus entrance-point accuracy, naming preferences and suitability for operational use still require UM/team review. No human field verification is claimed.
 
 ## Sources and coordinate interpretation
 
@@ -22,7 +22,7 @@ All starter statuses are UNKNOWN. Every isFloodProne value is false because this
 | gate-kl | KL Gate | GATE | 3.1187642, 101.6630241 | [way 992786254](https://www.openstreetmap.org/way/992786254) |
 | gate-damansara | Damansara Gate | GATE | 3.1359957, 101.6577003 | [node 5382882088](https://www.openstreetmap.org/node/5382882088) |
 | faculty-fsktm | Faculty of Computer Science & Information Technology (FSKTM) | FACULTY | 3.1284075, 101.6504943 | [way 992791286](https://www.openstreetmap.org/way/992791286) |
-| college-kk1 | Kolej Kediaman Pertama (KK1) | COLLEGE | 3.1174119, 101.6593829 | [way 1007653223](https://www.openstreetmap.org/way/1007653223) |
+| college-kk1 | Kolej Kediaman Tunku Abdul Rahman (KK1) | COLLEGE | 3.1174119, 101.6593829 | [way 1007653223](https://www.openstreetmap.org/way/1007653223) |
 | college-kk2 | Kolej Kediaman Tuanku Bahiyah (KK2) | COLLEGE | 3.1176356, 101.6572283 | [way 1007727371](https://www.openstreetmap.org/way/1007727371) |
 | college-kk3 | Kolej Kediaman Tuanku Kurshiah (KK3) | COLLEGE | 3.1240943, 101.6504647 | [way 1021004515](https://www.openstreetmap.org/way/1021004515) |
 | college-kk4 | Kolej Kediaman Bestari (KK4) | COLLEGE | 3.1250431, 101.6493967 | [relation 18004465](https://www.openstreetmap.org/relation/18004465) |
@@ -36,6 +36,8 @@ All starter statuses are UNKNOWN. Every isFloodProne value is false because this
 | college-kk12 | Kolej Kediaman Raja Dr. Nazrin Shah (KK12) | COLLEGE | 3.1254031, 101.6606876 | [way 992786250](https://www.openstreetmap.org/way/992786250) |
 | college-kk13 | Kolej Kediaman Ke-13 Universiti Malaya (KK13) | COLLEGE | 3.1203465, 101.6402973 | [relation 14114109](https://www.openstreetmap.org/relation/14114109) |
 | road-pantai-baharu-kl-gate | Jalan Pantai Baharu (KL Gate access) | ROAD | 3.1183154, 101.6637808 | [way 1216196188](https://www.openstreetmap.org/way/1216196188) |
+
+KK1 retains OSM way 1007653223 and its existing document ID. Only the display name changed. The requested label is not asserted as an independently verified official name.
 
 ## Local landmarks
 

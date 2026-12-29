@@ -10,7 +10,6 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QuerySnapshot;
-import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.Source;
 import com.um.floodwatch.model.Vote;
 import java.util.HashMap;
@@ -72,7 +71,7 @@ public final class ReportRepository {
         fields.put("voteType", voteType);
         fields.put("createdAt", FieldValue.serverTimestamp());
         return db.collection("flood_reports").document(reportId).collection("votes")
-            .document(uid).set(fields, SetOptions.merge());
+            .document(uid).set(fields);
     }
 
     public Task<Vote> loadOwnVote(String reportId, String uid) {

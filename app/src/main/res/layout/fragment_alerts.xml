@@ -30,6 +30,9 @@
     <TextView android:id="@+id/alerts_message" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:paddingTop="6dp" android:paddingBottom="6dp"
         android:accessibilityLiveRegion="polite" android:textAppearance="@style/TextAppearance.UM.Body" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/alerts_retry_button"
+        style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="@string/alerts_retry" android:visibility="gone" />
     <ProgressBar android:id="@+id/alerts_progress" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:visibility="gone" />
     <androidx.recyclerview.widget.RecyclerView android:id="@+id/alerts_list"

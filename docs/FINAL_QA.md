@@ -2,7 +2,13 @@
 
 Updated 28 December 2026.
 
-## Overall result
+## Latest build-variant verification
+
+Production and development Debug APKs were rebuilt with JBR 21.0.13.1 and Gradle 8.9. Each flavor passed 28/28 JVM tests and Lint completed with 0 errors and 11 warnings. The DEV APK was installed alongside the existing production package and configured for local Auth/Firestore Emulators. The targeted Alerts/Routes/Contacts/Reports transition smoke passed, including rotation and return paths. See [TESTING.md](TESTING.md) for APK identities, installed hash and Emulator data checks.
+
+## Previous functional verification baseline
+
+## Previous functional verification detail
 
 The local implementation and verification work for the remaining M03, M04, M05, regression, performance and QA tasks is complete. On JBR 21.0.13.1 with Gradle 8.9, `assembleDebug`, all 25 JVM tests and Lint passed. Lint has 0 errors and 11 warnings. Firestore baseline, proposed rules and validation passed 4/4, 15/15 and 11/11. M01–M04 plus local-backend integration passed 6/6. The local-service unit suite passed 8/8, the M04 assessment-policy suite passed 4/4, the full Android UI smoke passed, and the 200-request Emulator load run completed without errors. The detailed matrix is in [TESTING.md](TESTING.md), and requirement-level status is in [REQUIREMENTS_TRACEABILITY.md](REQUIREMENTS_TRACEABILITY.md).
 

@@ -42,7 +42,7 @@ def classify(payload: bytes) -> dict[str, Any]:
     confidence = float(probabilities[index].item())
     if label not in ("Flooded Scene", "Non Flooded"):
         raise RuntimeError("The configured model label map is not recognized")
-    return {"label": label, "confidence": confidence}
+    return {"label": label, "confidence": confidence, "model": MODEL_ID, "revision": MODEL_REVISION}
 
 
 class Handler(BaseHTTPRequestHandler):

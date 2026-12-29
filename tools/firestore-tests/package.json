@@ -10,6 +10,7 @@
     "test:m02": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node import-campus-zones.cjs --apply-local-emulator && node --test m02.integration.test.cjs\"",
     "test:m01": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node --test m01.integration.test.cjs\"",
     "test:ui": "node ui-smoke.cjs",
+    "test:alerts-tabs": "node alerts-tabs-ui-smoke.cjs",
     "test:m04": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node --test m04.integration.test.cjs\"",
     "test:performance": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only firestore --non-interactive \"node performance.cjs\"",
     "test:backend": "firebase emulators:exec --config firebase.m02-emulator.json --project umfloodwatch-5b713 --only auth,firestore --non-interactive \"node --test local-backend.integration.test.cjs\""

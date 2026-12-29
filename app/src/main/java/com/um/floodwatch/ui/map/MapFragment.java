@@ -38,6 +38,7 @@ import com.um.floodwatch.R;
 import com.um.floodwatch.databinding.FragmentCampusMapBinding;
 import com.um.floodwatch.ui.navigation.NavigationHost;
 import com.um.floodwatch.ui.navigation.WorkspaceDestination;
+import com.um.floodwatch.ui.report.CommunityReportLabels;
 import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -208,7 +209,7 @@ public final class MapFragment extends Fragment {
         }
         if (style.getLayer(REPORT_LABEL_LAYER) == null) {
             style.addLayer(new SymbolLayer(REPORT_LABEL_LAYER, REPORT_SOURCE).withProperties(
-                PropertyFactory.textField("!"), PropertyFactory.textSize(13f),
+                PropertyFactory.textField(Expression.get("markerText")), PropertyFactory.textSize(11f),
                 PropertyFactory.textColor("#FFFFFF"), PropertyFactory.textHaloWidth(0f)));
         }
         if (style.getLayer(LOCATION_LAYER) == null) {
@@ -272,6 +273,8 @@ public final class MapFragment extends Fragment {
             props.addProperty("id", report.id); props.addProperty("zoneId", report.zoneId);
             props.addProperty("private", privateToOwner);
             props.addProperty("color", privateToOwner ? "#EF6C00" : "#7B1FA2");
+            props.addProperty("markerText", report.syntheticDemo ? "TEST" : "!");
+            props.addProperty("syntheticDemo", report.syntheticDemo);
             output.add(Feature.fromGeometry(Point.fromLngLat(zone.location.getLongitude(),
                 zone.location.getLatitude()), props));
             visibleReports.add(report);
@@ -362,6 +365,18 @@ public final class MapFragment extends Fragment {
         int ownReports = countReports(state.ownReports, entry.id);
         if (activeReports > 0) addSheetText(content, getString(R.string.map_reports_active, activeReports), 14, true);
         if (ownReports > 0) addSheetText(content, getString(R.string.map_reports_private, ownReports), 14, true);
+        CampusMapReport latest = latestReport(state.reports, entry.id);
+        if (latest != null) {
+            addSheetText(content, getString(R.string.map_latest_community_report,
+                readableIncident(latest.incidentType), latest.severity == null ? "UNKNOWN" : latest.severity), 14, true);
+            if (latest.syntheticDemo) addSheetText(content, latest.syntheticLabel == null
+                ? "TEST ONLY – Simulated incident" : latest.syntheticLabel, 14, true);
+            addSheetText(content, CommunityReportLabels.combined(latest.aiAssessmentStatus, latest.communityStatus), 13, false);
+            if (latest.aiModelLabel != null) addSheetText(content, "Model: " + latest.aiModelLabel
+                + (latest.aiConfidence == null ? "" : " (" + Math.round(latest.aiConfidence * 100) + "% confidence)"), 13, false);
+            if (latest.createdAt != null) addSheetText(content, DateFormat.getDateTimeInstance()
+                .format(latest.createdAt.toDate()), 13, false);
+        }
 
         if (entry.localOnly) addSheetText(content, getString(R.string.map_local_subscribe), 13, false);
         else if (currentUserIsGuest()) addSheetText(content, getString(R.string.map_guest_subscribe), 13, false);
@@ -393,9 +408,17 @@ public final class MapFragment extends Fragment {
         addSheetText(content, type, 22, true);
         addSheetText(content, getString(R.string.map_report_label, type,
             report.severity == null ? "not provided" : report.severity), 15, true);
+        if (report.syntheticDemo) addSheetText(content, report.syntheticLabel == null
+            ? "TEST ONLY – Simulated incident" : report.syntheticLabel, 15, true);
         addSheetText(content, report.privateToOwner ? getString(R.string.map_owner_report_label, type,
             report.verificationStatus == null ? "pending review" : report.verificationStatus)
             : getString(R.string.map_report_unverified), 13, false);
+        if (report.privateToOwner) addSheetText(content,
+            CommunityReportLabels.assessment(report.aiAssessmentStatus), 13, false);
+        else addSheetText(content, CommunityReportLabels.combined(report.aiAssessmentStatus, report.communityStatus), 13, false);
+        if (report.aiModelLabel != null) addSheetText(content, "Model: " + report.aiModelLabel
+            + (report.aiConfidence == null ? "" : " (" + Math.round(report.aiConfidence * 100) + "% confidence)"), 13, false);
+        if (report.aiAssessmentSummary != null) addSheetText(content, report.aiAssessmentSummary, 13, false);
         addSheetText(content, entry.name, 14, false);
         if (report.createdAt != null) addSheetText(content,
             DateFormat.getDateTimeInstance().format(report.createdAt.toDate()), 13, false);
@@ -562,6 +585,15 @@ public final class MapFragment extends Fragment {
         int count = 0;
         for (CampusMapReport report : reports) if (zoneId.equals(report.zoneId)) count++;
         return count;
+    }
+    private CampusMapReport latestReport(List<CampusMapReport> reports, String zoneId) {
+        CampusMapReport latest = null;
+        for (CampusMapReport report : reports) {
+            if (!zoneId.equals(report.zoneId) || !"ACTIVE".equals(report.status)) continue;
+            if (latest == null || (report.createdAt != null && (latest.createdAt == null
+                    || report.createdAt.compareTo(latest.createdAt) > 0))) latest = report;
+        }
+        return latest;
     }
     private CampusMapEntry findEntry(List<CampusMapEntry> entries, String id) {
         if (id == null) return null;

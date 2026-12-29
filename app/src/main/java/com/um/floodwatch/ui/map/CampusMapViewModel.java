@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.um.floodwatch.auth.AccountClassification;
+import com.um.floodwatch.ui.report.CommunityReportLabels;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentChange;
@@ -192,10 +193,25 @@ public final class CampusMapViewModel extends AndroidViewModel {
         else entries.put(id, bundled);
     }
     private CampusMapReport toReport(DocumentSnapshot document, boolean privateToOwner) {
+        Map<?, ?> assessment = document.get("aiAssessment") instanceof Map
+            ? (Map<?, ?>) document.get("aiAssessment") : Collections.emptyMap();
+        Double confidence = document.getDouble("aiConfidence");
+        if (confidence == null && assessment.get("confidence") instanceof Number)
+            confidence = ((Number) assessment.get("confidence")).doubleValue();
+        String syntheticLabel = document.getString("syntheticLabel");
+        boolean syntheticDemo = CommunityReportLabels.isSyntheticDemo(document.getBoolean("isSyntheticDemo"),
+            syntheticLabel, document.getString("publicationMode"), document.getString("title"));
         return new CampusMapReport(document.getId(), document.getString("zoneId"),
             document.getString("incidentType"), document.getString("reportedSeverity"),
             document.getString("verificationStatus"), document.getString("status"),
-            document.getTimestamp("createdAt"), privateToOwner);
+            document.getTimestamp("createdAt"), privateToOwner, document.getString("communityStatus"),
+            syntheticDemo, syntheticDemo ? CommunityReportLabels.syntheticLabel(syntheticLabel) : syntheticLabel,
+            document.getString("aiAssessmentStatus") == null
+                ? (String) assessment.get("status") : document.getString("aiAssessmentStatus"),
+            document.getString("aiModelLabel") == null ? (String) assessment.get("modelLabel") : document.getString("aiModelLabel"),
+            confidence,
+            document.getString("aiModelVersion") == null ? (String) assessment.get("modelVersion") : document.getString("aiModelVersion"),
+            document.getString("aiAssessmentSummary") == null ? document.getString("aiSummary") : document.getString("aiAssessmentSummary"));
     }
 
     private void noteSnapshot(boolean fromCache) {

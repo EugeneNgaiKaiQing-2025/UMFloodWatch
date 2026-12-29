@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">UM FloodWatch</string>
+    <string name="development_badge_label">DEV</string>
+    <string name="development_badge_description">Development build connected to local Firebase emulators</string>
     <string name="brand_subtitle">Campus workspace</string>
     <string name="nav_map">Map</string>
     <string name="nav_reports">Reports</string>
@@ -77,6 +79,7 @@
     <string name="map_not_updated">No current status timestamp</string>
     <string name="map_report_label">%1$s · reported severity %2$s</string>
     <string name="map_report_unverified">Community report · verification not shown in the public projection</string>
+    <string name="map_latest_community_report">Latest community report: %1$s · reported severity %2$s</string>
     <string name="map_owner_report_label">Your report · %1$s · %2$s</string>
     <string name="map_first_launch_offline">Map tiles need an internet connection. Saved campus locations are still available in the list.</string>
     <string name="map_location_unavailable">A current device location is not available yet.</string>
@@ -112,7 +115,7 @@
     <string name="report_zone_loading">Loading campus zones…</string>
     <string name="report_zone_unavailable">No shared campus zones are available. Try again when connected.</string>
     <string name="report_location_permission_needed">Location permission is needed for GPS. You can still submit using the selected zone reference.</string>
-    <string name="report_submission_success">Report submitted. It is private and pending review. ID: %1$s</string>
+    <string name="report_submission_success">Report submitted privately. An eligible AI assessment may publish a sanitized community report. Publication is not official UM verification. ID: %1$s</string>
     <string name="report_submission_failed">The report could not be submitted. Your draft remains available to retry.</string>
     <string name="report_photo_failed">The selected image could not be read. Choose another image.</string>
     <string name="report_validation_required">Complete all required fields and check the water level before submitting.</string>
@@ -121,6 +124,9 @@
     <string name="report_vote_success">Your %1$s feedback was recorded. Feedback does not resolve an incident.</string>
     <string name="report_vote_failed">Your feedback was not recorded. The report may be inactive or already has your vote.</string>
     <string name="report_guest_feed">Sign in with a verified email account to view your private reports or vote.</string>
+    <string name="report_feed_loading">Loading reports…</string>
+    <string name="report_feed_access_denied">Reports are unavailable for this account. Check your sign-in and permissions.</string>
+    <string name="report_feed_network_error">Reports could not be loaded. Check your connection and try again.</string>
     <string name="report_empty_public">No published reports are available. This does not mean campus areas are safe.</string>
     <string name="report_empty_mine">You have no reports in this account.</string>
     <string name="report_detail_title">Incident details</string>
@@ -130,7 +136,26 @@
     <string name="advisory_title">Campus information</string>
     <string name="advisory_question_hint">Ask about reports or a campus zone</string>
     <string name="advisory_ask">Find information</string>
-    <string name="advisory_no_data">No matching published report data is available. Empty results do not establish that a zone is safe.</string>
+    <string name="advisory_enter_question">Enter a campus zone or ask about active reports.</string>
+    <string name="advisory_unrecognized">Location or question not recognized. Try a campus zone, “blocked roads”, or “show all reports”.</string>
+    <string name="advisory_ambiguous_zone">More than one campus location matched. Please include its full name or zone ID.</string>
+    <string name="advisory_access_unavailable">Published reports are unavailable because access was denied. Please check your account.</string>
+    <string name="advisory_network_failure">Published reports could not be loaded. Check your connection and try again.</string>
+    <string name="advisory_loading">Loading published reports…</string>
+    <string name="advisory_no_published_reports">No published reports are currently available. This does not establish that any location is safe.</string>
+    <string name="advisory_no_active_reports">No active published reports match this request. This does not establish that any location is safe.</string>
+    <string name="advisory_no_zone_reports">No active published reports for %1$s. This does not establish that the location is safe.</string>
+    <string name="advisory_no_blocked_road_reports">No active published blocked-road reports are available. This does not establish that roads are clear.</string>
+    <string name="advisory_unknown_zone">Unknown campus zone</string>
+    <string name="advisory_nearby_location_unavailable">Nearby search needs a recent device location. Allow location access or search by campus zone.</string>
+    <string name="advisory_nearby_unavailable">Nearby reports could not be calculated because published reports lack usable campus coordinates.</string>
+    <string name="advisory_nearby_basis">Nearby results use your last known device location and the campus zone reference points.</string>
+    <string name="advisory_unverified_notice">Community reports are unverified observations. They are not official UM confirmation and do not establish that a location is safe.</string>
+    <string name="advisory_quick_kl_gate">KL Gate</string>
+    <string name="advisory_quick_pj_gate">PJ Gate</string>
+    <string name="advisory_quick_fsktm">FSKTM</string>
+    <string name="advisory_quick_nearby">Nearby incidents</string>
+    <string name="advisory_quick_all_reports">All active reports</string>
     <string name="advisory_data_based">Data-based summary from published reports. No generative AI is used for this answer.</string>
     <string name="weather_title">Weather advisory</string>
     <string name="weather_refresh">Refresh weather</string>
@@ -145,6 +170,9 @@
     <string name="contacts_tab_accessibility">Emergency contacts</string>
     <string name="alerts_empty">No active alerts are available. This does not mean there is no danger.</string>
     <string name="alerts_guest_note">Sign in to view alerts available to your account.</string>
+    <string name="alerts_loading">Loading alerts and your subscriptions…</string>
+    <string name="alerts_load_error">Alerts or subscriptions could not be loaded. Check your connection and retry.</string>
+    <string name="alerts_retry">Retry</string>
     <string name="alerts_enable_notifications">Allow notifications</string>
     <string name="alerts_permission_denied">Notifications are off. You can still review alerts in this screen.</string>
     <string name="alerts_local_notification_title">New UM FloodWatch alert</string>
@@ -187,6 +215,10 @@
     <string name="alert_read">Read</string>
     <string name="alert_new">New</string>
     <string name="alert_metadata_format">%1$s · %2$s · %3$s · %4$s</string>
+    <string name="alert_source_community_advisory">Community advisory</string>
+    <string name="alert_metadata_source_format">%1$s · %2$s</string>
+    <string name="alert_metadata_source_community_status_format">%1$s · %2$s · %3$s</string>
+    <string name="alert_synthetic_demo_title">TEST ONLY – Simulated incident</string>
     <string name="alert_details_format">Zone: %1$s\nSeverity: %2$s\nSource: %3$s\nCreated: %4$s\nExpires: %5$s\n\n%6$s\n\nAn alert is information from its source and does not guarantee a route is safe.</string>
     <string name="route_gate_status_format">%1$s · %2$s</string>
     <string name="route_reason_count_format">%1$s\n%2$s</string>

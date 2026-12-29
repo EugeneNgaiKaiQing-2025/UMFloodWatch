@@ -2,6 +2,7 @@ package com.um.floodwatch.model;
 
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.GeoPoint;
+import java.util.Map;
 
 public class FloodReport {
     public String userId;
@@ -14,6 +15,9 @@ public class FloodReport {
     public Long estimatedWaterLevelCm;
     public String aiSeverity;
     public String aiSummary;
+    public Map<String, Object> aiAssessment;
+    public Boolean isSyntheticDemo;
+    public String syntheticLabel;
     public String verificationStatus;
     public String status;
     public Timestamp createdAt;

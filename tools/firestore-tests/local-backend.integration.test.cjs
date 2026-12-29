@@ -2,13 +2,17 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn, spawnSync } = require("node:child_process");
 const http = require("node:http");
+const net = require("node:net");
+const os = require("node:os");
+const path = require("node:path");
+const fs = require("node:fs/promises");
 const { initializeApp, deleteApp } = require("firebase/app");
 const { initializeAuth, inMemoryPersistence, connectAuthEmulator, createUserWithEmailAndPassword,
-  signInAnonymously, signInWithEmailAndPassword, sendEmailVerification, applyActionCode, reload, signOut } = require("firebase/auth");
+  signInAnonymously, signInWithEmailAndPassword, sendEmailVerification, applyActionCode, reload, signOut, deleteUser } = require("firebase/auth");
 const { getFirestore, connectFirestoreEmulator, doc, getDoc, collection, setDoc, serverTimestamp, GeoPoint, terminate } = require("firebase/firestore");
 
 const projectId = "umfloodwatch-5b713";
-const baseUrl = "http://127.0.0.1:8787";
+let baseUrl;
 const moderatorToken = "local-test-moderator-token-with-at-least-32-characters";
 const backendPath = require.resolve("../local-services/server.cjs");
 
@@ -69,6 +73,13 @@ async function waitForHealth(child, timeoutMs = 15000) {
   }
   throw lastError || new Error("backend health timeout");
 }
+async function freePort() {
+  const server = net.createServer();
+  await new Promise((resolve, reject) => server.listen(0, "127.0.0.1", resolve).once("error", reject));
+  const port = server.address().port;
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
 async function request(path, options = {}) {
   const response = await fetch(baseUrl + path, options);
   let body;
@@ -87,20 +98,32 @@ test("local trusted backend enforces verified identity, private photos and moder
     req.on("data", chunk => chunks.push(chunk));
     req.on("end", () => {
       assert.ok(Buffer.concat(chunks).length > 0);
+      if (modelMode === "FAILED") {
+        res.writeHead(503, { "content-type": "application/json" });
+        res.end(JSON.stringify({ error: "test_model_unavailable" }));
+        return;
+      }
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ label: "Flooded Scene", confidence: 0.86 }));
+      res.end(JSON.stringify(modelMode === "NON_FLOOD"
+        ? { label: "Non Flooded", confidence: 0.96, model: "synthetic-model-fixture", revision: "test-revision" }
+        : { label: "Flooded Scene", confidence: 0.86, model: "synthetic-model-fixture", revision: "test-revision" }));
     });
   });
+  let modelMode = "FLOOD";
   await new Promise(resolve => model.listen(0, "127.0.0.1", resolve));
   const modelPort = model.address().port;
+  const backendPort = await freePort();
+  baseUrl = `http://127.0.0.1:${backendPort}`;
+  const storageRoot = await fs.mkdtemp(path.join(os.tmpdir(), "um-floodwatch-local-backend-"));
   const backend = spawn(process.execPath, [backendPath], {
     cwd: require("node:path").resolve(__dirname, "../local-services"), windowsHide: true,
     stdio: ["ignore", "pipe", "pipe"], env: { ...process.env,
       FIRESTORE_EMULATOR_HOST: process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080",
       FIREBASE_AUTH_EMULATOR_HOST: process.env.FIREBASE_AUTH_EMULATOR_HOST || "127.0.0.1:9099",
-      GCLOUD_PROJECT: projectId, FLOODWATCH_LOCAL_PORT: "8787",
+      GCLOUD_PROJECT: projectId, FLOODWATCH_LOCAL_PORT: String(backendPort),
       FLOODWATCH_MODEL_URL: `http://127.0.0.1:${modelPort}/assess`,
-      FLOODWATCH_LOCAL_MODERATOR_TOKEN: moderatorToken, FLOODWATCH_STORAGE_DRIVER: "local" }
+      FLOODWATCH_LOCAL_MODERATOR_TOKEN: moderatorToken, FLOODWATCH_STORAGE_DRIVER: "local",
+      FLOODWATCH_STORAGE_ROOT: storageRoot, FLOODWATCH_CONFIRM_THRESHOLD: "2", FLOODWATCH_CLEARED_THRESHOLD: "2" }
   });
   backend.capturedOutput = "";
   backend.stdout.on("data", data => backend.capturedOutput += data.toString());
@@ -116,9 +139,13 @@ test("local trusted backend enforces verified identity, private photos and moder
   const emailB = `backend-b-${Date.now()}@um.edu.my`;
   let reportOwner;
   let publicReader;
+  const createdUsers = [];
+  const fixturePaths = [];
   try {
     const health = await waitForHealth(backend);
     assert.equal(health.backend, "local-emulator-only");
+    fixturePaths.push(`campus_zones/${zoneId}`, `flood_reports/${reportId}`,
+      `public_reports/${reportId}`, `alerts/report_${reportId}`, `report_publication_reviews/${reportId}`);
     await seed(`campus_zones/${zoneId}`, {
       name: { stringValue: "Synthetic Backend Zone" }, zoneType: { stringValue: "GATE" },
       location: { geoPointValue: { latitude: 3.12, longitude: 101.65 } },
@@ -126,6 +153,7 @@ test("local trusted backend enforces verified identity, private photos and moder
     });
     const first = await createUserWithEmailAndPassword(auth, emailA, "TestPass123");
     reportOwner = first.user;
+    createdUsers.push(reportOwner);
     await verifyEmail(auth, reportOwner, emailA);
     const reportRef = doc(db, "flood_reports", reportId);
     await setDoc(reportRef, {
@@ -136,6 +164,126 @@ test("local trusted backend enforces verified identity, private photos and moder
     });
     const ownerToken = await reportOwner.getIdToken(true);
 
+    const autoReportId = `auto-report-${Date.now()}`;
+    fixturePaths.push(`flood_reports/${autoReportId}`, `public_reports/${autoReportId}`,
+      `alerts/report_${autoReportId}`, `report_publication_events/${autoReportId}`,
+      `private_report_assets/${autoReportId}`);
+    const autoRef = doc(db, "flood_reports", autoReportId);
+    await setDoc(autoRef, {
+      userId: reportOwner.uid, zoneId, incidentType: "FLOOD", description: "Automatic publication test with private description",
+      location: new GeoPoint(3.120123, 101.650987), photoPath: `reports/${reportOwner.uid}/${autoReportId}/photo.jpg`,
+      reportedSeverity: "HIGH", estimatedWaterLevelCm: null, aiSeverity: null, aiSummary: null,
+      verificationStatus: "PENDING", status: "ACTIVE", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    const ownerVoteRef = doc(db, "flood_reports", autoReportId, "votes", reportOwner.uid);
+    await assert.rejects(setDoc(ownerVoteRef, { voteType: "CONFIRM", createdAt: serverTimestamp() }),
+      undefined, "a reporter cannot vote on their own incident");
+    const autoUpload = await request(`/v1/reports/${autoReportId}/photo`, {
+      method: "POST", headers: { Authorization: `Bearer ${ownerToken}`, "content-type": "image/jpeg" }, body: jpegFixture()
+    });
+    assert.equal(autoUpload.status, 200, JSON.stringify(autoUpload.body));
+    assert.equal(autoUpload.body.publicationStatus, "PUBLISHED");
+    assert.equal(autoUpload.body.aiAssessment.modelLabel, "Flooded Scene");
+    assert.equal(autoUpload.body.aiAssessment.modelVersion, "test-revision");
+    const autoPrivate = (await getDoc(autoRef)).data();
+    assert.equal(autoPrivate.reportedSeverity, "HIGH", "reported severity remains separate from AI output");
+    assert.equal(autoPrivate.aiSeverity, null);
+    assert.equal(autoPrivate.aiAssessment.modelId, "synthetic-model-fixture");
+    const autoPublicRef = doc(db, "public_reports", autoReportId);
+    const autoPublic = (await getDoc(autoPublicRef)).data();
+    assert.equal(autoPublic.aiAssessmentStatus, "ANALYZED");
+    assert.equal(autoPublic.aiModelLabel, "Flooded Scene");
+    assert.equal(autoPublic.aiModelId, "synthetic-model-fixture");
+    assert.equal(autoPublic.aiConfidence, 0.86);
+    assert.equal(autoPublic.aiModelVersion, "test-revision");
+    assert.equal(autoPublic.isSyntheticDemo, false);
+    for (const privateField of ["userId", "description", "location", "photoPath", "aiSeverity"]) {
+      assert.equal(Object.hasOwn(autoPublic, privateField), false, `${privateField} leaked into automatic public projection`);
+    }
+    const autoAlertRef = doc(db, "alerts", `report_${autoReportId}`);
+    const autoAlert = (await getDoc(autoAlertRef)).data();
+    assert.equal(autoAlert.sourceType, "COMMUNITY_ADVISORY");
+    assert.equal(autoAlert.isActive, true);
+    assert.equal(autoAlert.isSyntheticDemo, false);
+    await assert.rejects(setDoc(autoPublicRef, { publicationStatus: "PUBLISHED" }));
+    const publishedAgain = await request(`/v1/reports/${autoReportId}/photo`, {
+      method: "POST", headers: { Authorization: `Bearer ${ownerToken}`, "content-type": "image/jpeg" }, body: jpegFixture()
+    });
+    assert.equal(publishedAgain.body.publicationStatus, "PUBLISHED");
+    const eventResponse = await fetch(`http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/report_publication_events/${autoReportId}`, {
+      headers: { Authorization: "Bearer owner" }
+    });
+    assert.equal(eventResponse.status, 200, "idempotent retry keeps one publication event");
+    const demo = await request(`/v1/moderation/reports/${autoReportId}/publish-demo`, {
+      method: "POST", headers: { "x-local-moderator-token": moderatorToken, "content-type": "application/json" }, body: "{}"
+    });
+    assert.equal(demo.status, 200);
+    assert.equal(demo.body.syntheticLabel, "TEST ONLY – Simulated incident");
+    assert.equal((await getDoc(autoPublicRef)).get("syntheticLabel"), "TEST ONLY – Simulated incident");
+    assert.equal((await getDoc(autoAlertRef)).get("title"), "TEST ONLY – Simulated incident");
+    const repeatedDemo = await request("/v1/moderation/reports/" + autoReportId + "/publish-demo", {
+      method: "POST", headers: { "x-local-moderator-token": moderatorToken, "content-type": "application/json" }, body: "{}"
+    });
+    assert.equal(repeatedDemo.status, 200);
+    assert.equal(repeatedDemo.body.idempotent, true);
+    assert.equal((await getDoc(autoPublicRef)).get("publicationMode"), "SYNTHETIC_DEMO");
+    assert.equal((await getDoc(autoAlertRef)).get("isSyntheticDemo"), true);
+    assert.equal((await getDoc(autoAlertRef)).get("sourceUrl"), undefined);
+
+    for (const mode of ["NON_FLOOD", "FAILED"]) {
+      const heldId = `held-${mode.toLowerCase()}-${Date.now()}`;
+      fixturePaths.push(`flood_reports/${heldId}`, `private_report_assets/${heldId}`);
+      const heldRef = doc(db, "flood_reports", heldId);
+      await setDoc(heldRef, {
+        userId: reportOwner.uid, zoneId, incidentType: "FLOOD", description: `Assessment ${mode} fixture`,
+        location: new GeoPoint(3.12, 101.65), photoPath: `reports/${reportOwner.uid}/${heldId}/photo.jpg`,
+        reportedSeverity: "MEDIUM", estimatedWaterLevelCm: null, aiSeverity: null, aiSummary: null,
+        verificationStatus: "PENDING", status: "ACTIVE", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+      });
+      modelMode = mode;
+      const held = await request(`/v1/reports/${heldId}/photo`, {
+        method: "POST", headers: { Authorization: `Bearer ${ownerToken}`, "content-type": "image/jpeg" }, body: jpegFixture()
+      });
+      assert.equal(held.status, 200);
+      assert.equal(held.body.publicationStatus, mode === "FAILED" ? "NOT_PUBLISHED_ASSESSMENT_FAILED" : "NOT_PUBLISHED_REVIEW_REQUIRED");
+      assert.equal((await getDoc(doc(db, "public_reports", heldId))).exists(), false);
+    }
+    const unrelatedId = `unrelated-${Date.now()}`;
+    fixturePaths.push(`flood_reports/${unrelatedId}`, `private_report_assets/${unrelatedId}`);
+    const unrelatedRef = doc(db, "flood_reports", unrelatedId);
+    await setDoc(unrelatedRef, {
+      userId: reportOwner.uid, zoneId, incidentType: "BLOCKED_ROAD", description: "Road blockage assessment fixture",
+      location: new GeoPoint(3.12, 101.65), photoPath: `reports/${reportOwner.uid}/${unrelatedId}/photo.jpg`,
+      reportedSeverity: "MEDIUM", estimatedWaterLevelCm: null, aiSeverity: null, aiSummary: null,
+      verificationStatus: "PENDING", status: "ACTIVE", createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+    });
+    modelMode = "FLOOD";
+    const unrelated = await request(`/v1/reports/${unrelatedId}/photo`, {
+      method: "POST", headers: { Authorization: `Bearer ${ownerToken}`, "content-type": "image/jpeg" }, body: jpegFixture()
+    });
+    assert.equal(unrelated.body.verificationStatus, "ANALYZED");
+    assert.equal(unrelated.body.publicationStatus, "NOT_PUBLISHED_UNRELATED_INCIDENT");
+    assert.equal((await getDoc(doc(db, "public_reports", unrelatedId))).exists(), false);
+    const expiredId = `expired-${Date.now()}`;
+    fixturePaths.push(`flood_reports/${expiredId}`);
+    const expiredAt = new Date(Date.now() - 26 * 60 * 60 * 1000).toISOString();
+    await seed(`flood_reports/${expiredId}`, {
+      userId: { stringValue: reportOwner.uid }, zoneId: { stringValue: zoneId }, incidentType: { stringValue: "FLOOD" },
+      description: { stringValue: "Expired integration test fixture" },
+      location: { geoPointValue: { latitude: 3.12, longitude: 101.65 } },
+      photoPath: { stringValue: `reports/${reportOwner.uid}/${expiredId}/photo.jpg` },
+      reportedSeverity: { stringValue: "LOW" }, estimatedWaterLevelCm: { nullValue: null },
+      aiSeverity: { nullValue: null }, aiSummary: { nullValue: null },
+      verificationStatus: { stringValue: "PENDING" }, status: { stringValue: "ACTIVE" },
+      createdAt: { timestampValue: expiredAt }, updatedAt: { timestampValue: expiredAt }
+    });
+    const expired = await request(`/v1/reports/${expiredId}/photo`, {
+      method: "POST", headers: { Authorization: `Bearer ${ownerToken}`, "content-type": "image/jpeg" }, body: jpegFixture()
+    });
+    assert.equal(expired.status, 410);
+    assert.equal(await readAdminField(`flood_reports/${expiredId}`, "status"), "EXPIRED");
+    modelMode = "FLOOD";
+
     const denied = await request(`/v1/moderation/reports/${reportId}/publish`, { method: "POST" });
     assert.equal(denied.status, 403);
     const missingPublicationReview = await request(`/v1/moderation/reports/${reportId}/publish`, {
@@ -144,11 +292,11 @@ test("local trusted backend enforces verified identity, private photos and moder
     assert.equal(missingPublicationReview.status, 400);
     const published = await request(`/v1/moderation/reports/${reportId}/publish`, {
       method: "POST", headers: { "x-local-moderator-token": moderatorToken, "content-type": "application/json" },
-      body: JSON.stringify({ reason: "Reviewed synthetic evidence for public demonstration", sourceUrl: "https://um.edu.my/review" })
+      body: JSON.stringify({ reason: "Synthetic test fixture for the manual-review exception path", sourceUrl: "https://example.org/synthetic-test-reference" })
     });
     assert.equal(published.status, 200);
     assert.equal(published.body.publicationStatus, "PUBLISHED");
-    assert.equal(await readAdminField(`report_publication_reviews/${reportId}`, "sourceUrl"), "https://um.edu.my/review");
+    assert.equal(await readAdminField(`report_publication_reviews/${reportId}`, "sourceUrl"), "https://example.org/synthetic-test-reference");
     const publicData = (await getDoc(doc(db, "public_reports", reportId))).data();
     assert.equal(publicData.publicationStatus, "PUBLISHED");
     for (const privateField of ["userId", "description", "location", "photoPath", "aiSummary", "aiSeverity"]) {
@@ -156,10 +304,11 @@ test("local trusted backend enforces verified identity, private photos and moder
     }
     const alert = (await getDoc(doc(db, "alerts", `report_${reportId}`))).data();
     assert.equal(alert.isActive, true);
-    assert.equal(alert.sourceType, "COMMUNITY_REPORT");
+    assert.equal(alert.sourceType, "COMMUNITY_ADVISORY");
 
     const second = await createUserWithEmailAndPassword(auth, emailB, "TestPass123");
     publicReader = second.user;
+    createdUsers.push(publicReader);
     await verifyEmail(auth, publicReader, emailB);
     const publicToken = await publicReader.getIdToken(true);
     await assert.rejects(getDoc(doc(db, "flood_reports", reportId)), error => error.code === "permission-denied");
@@ -167,6 +316,7 @@ test("local trusted backend enforces verified identity, private photos and moder
     assert.equal(photo.status, 404, "published reports without uploaded photos must not fabricate a photo");
 
     const voteRef = doc(db, "flood_reports", reportId, "votes", publicReader.uid);
+    fixturePaths.push(`flood_reports/${reportId}/votes/${publicReader.uid}`);
     await setDoc(voteRef, { voteType: "CONFIRM", createdAt: serverTimestamp() });
     const aggregation = await request(`/v1/reports/${reportId}/aggregate-votes`, {
       method: "POST", headers: { Authorization: `Bearer ${publicToken}` }
@@ -174,6 +324,31 @@ test("local trusted backend enforces verified identity, private photos and moder
     assert.equal(aggregation.status, 200);
     assert.equal(aggregation.body.confirmCount, 1);
     await assert.rejects(setDoc(voteRef, { voteType: "CLEARED", createdAt: serverTimestamp() }));
+
+    for (const [suffix, voteType, expectedStatus] of [
+      ["voter2", "CONFIRM", "UNVERIFIED"],
+      ["voter3", "CONFIRM", "COMMUNITY_CONFIRMED"],
+      ["voter4", "CLEARED", "COMMUNITY_CONFIRMED"],
+      ["voter5", "CLEARED", "CONFLICTING_EVIDENCE"]
+    ]) {
+      const created = await createUserWithEmailAndPassword(auth, `backend-${suffix}-${Date.now()}@siswa.um.edu.my`, "TestPass123");
+      createdUsers.push(created.user);
+      await verifyEmail(auth, created.user, created.user.email);
+      const token = await created.user.getIdToken(true);
+      fixturePaths.push(`flood_reports/${autoReportId}/votes/${created.user.uid}`);
+      const vote = doc(db, "flood_reports", autoReportId, "votes", created.user.uid);
+      await setDoc(vote, { voteType, createdAt: serverTimestamp() });
+      const aggregate = await request(`/v1/reports/${autoReportId}/aggregate-votes`, {
+        method: "POST", headers: { Authorization: `Bearer ${token}` }
+      });
+      assert.equal(aggregate.status, 200);
+      assert.equal(aggregate.body.communityStatus, expectedStatus);
+      assert.equal(aggregate.body.authoritativeZoneStatusChanged, false);
+    }
+    assert.equal(await readAdminField(`flood_reports/${autoReportId}`, "status"), "ACTIVE",
+      "community votes do not resolve the private incident");
+    assert.equal((await getDoc(doc(db, "campus_zones", zoneId))).get("pedestrianStatus"), "UNKNOWN",
+      "community votes never change the authoritative zone status");
 
     const photoUpload = await request(`/v1/reports/${reportId}/photo`, {
       method: "POST", headers: { Authorization: `Bearer ${ownerToken}`, "content-type": "image/jpeg" }, body: jpegFixture()
@@ -203,27 +378,22 @@ test("local trusted backend enforces verified identity, private photos and moder
 
     const unsafeStatus = await request(`/v1/moderation/zones/${zoneId}/status`, {
       method: "POST", headers: { "x-local-moderator-token": moderatorToken, "content-type": "application/json" },
-      body: JSON.stringify({ pedestrianStatus: "SAFE", reason: "Test should fail safe status", sourceUrl: "https://um.edu.my/status", expiresInMinutes: 60 })
+      body: JSON.stringify({ pedestrianStatus: "SAFE", reason: "Test should fail safe status", sourceUrl: "https://example.org/synthetic-test-reference", expiresInMinutes: 60 })
     });
     assert.equal(unsafeStatus.status, 400);
-    const statusUpdate = await request(`/v1/moderation/zones/${zoneId}/status`, {
-      method: "POST", headers: { "x-local-moderator-token": moderatorToken, "content-type": "application/json" },
-      body: JSON.stringify({ pedestrianStatus: "CAUTION", reason: "Synthetic local review; no flooding confirmation", sourceUrl: "https://um.edu.my/status", expiresInMinutes: 60 })
-    });
-    assert.equal(statusUpdate.status, 200);
-    assert.equal((await getDoc(doc(db, "campus_zones", zoneId))).get("pedestrianStatus"), "CAUTION");
+    assert.equal((await getDoc(doc(db, "campus_zones", zoneId))).get("pedestrianStatus"), "UNKNOWN");
 
     await signOut(auth);
     await signInAnonymously(auth);
     const guestPublish = await request(`/v1/moderation/reports/${reportId}/resolve`, {
       method: "POST", headers: { Authorization: `Bearer ${guestToken}`, "content-type": "application/json" },
-      body: JSON.stringify({ reason: "guest must not be moderator", sourceUrl: "https://um.edu.my" })
+      body: JSON.stringify({ reason: "guest must not be moderator", sourceUrl: "https://example.org/synthetic-test-reference" })
     });
     assert.equal(guestPublish.status, 403);
 
     const resolved = await request(`/v1/moderation/reports/${reportId}/resolve`, {
       method: "POST", headers: { "x-local-moderator-token": moderatorToken, "content-type": "application/json" },
-      body: JSON.stringify({ reason: "Controlled synthetic test resolution after review", sourceUrl: "https://um.edu.my/status" })
+      body: JSON.stringify({ reason: "Controlled synthetic test resolution after review", sourceUrl: "https://example.org/synthetic-test-reference" })
     });
     assert.equal(resolved.status, 200);
     await assert.rejects(getDoc(reportRef), error => error.code === "permission-denied");
@@ -237,6 +407,17 @@ test("local trusted backend enforces verified identity, private photos and moder
   } finally {
     backend.kill();
     await new Promise(resolve => model.close(resolve));
+    for (const uid of new Set(createdUsers.map(user => user.uid))) {
+      const account = createdUsers.find(user => user.uid === uid);
+      if (account) await deleteUser(account).catch(() => {});
+    }
+    fixturePaths.push(`private_report_assets/${reportId}`);
+    for (const path of fixturePaths) {
+      await fetch(`http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents/${path}`, {
+        method: "DELETE", headers: { Authorization: "Bearer owner" }
+      }).catch(() => {});
+    }
+    await fs.rm(storageRoot, { recursive: true, force: true });
     await terminate(db);
     await deleteApp(app);
   }

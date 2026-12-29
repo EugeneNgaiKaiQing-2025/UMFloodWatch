@@ -2510,3 +2510,683 @@ Verification performed
 Data and deployment boundary
 - Firebase production rules, documents, indexes, auth accounts and services were not modified. Live rules were not freshly exported in this task, so `docs/firebase/production.rules` remains the prior snapshot and exact current comparison is pending. Billing remains unchanged. No production photo, real email, FCM message or external push was sent. No personal account value was added to tracked source. The default photo adapter writes only ignored local development data. Cloudinary credentials/account are not configured. Changes remain local on `feature/modules-1-2-3`.
 - Remaining work includes a production photo-storage and trusted moderation design, remote FCM, UM field verification of campus/contact data, representative labelled image evaluation, and load/offline tests that cover real rules and Android clients.
+
+PRODUCTION CAMPUS ZONE IMPORT REVIEW — 28 DECEMBER 2026
+=======================================================
+
+User instruction
+- Investigate why M01 campus-zone subscriptions show no zones. Verify the installed APK Firebase target and production/local collection counts. Review the 18 campus-zone references and 3 local landmarks. Prepare a safe production importer, do not write production data, do not change rules, and request explicit approval before any import.
+
+AI-assisted work and verification
+- Confirmed project `umfloodwatch-5b713` and package `com.um.floodwatch` in local configuration. Static inspection of the installed APK's `FloodWatchApplication.onCreate()` found no Firebase Auth/Firestore `useEmulator()` calls, so the manually tested installed APK routes to production Firebase. It differs from both local emulator and standard Debug artifacts by SHA-256.
+- Read-only Firestore REST query found production `campus_zones` count 0 and no overlap with the 18 reviewed zone IDs. Local Firestore Emulator contains 18 `campus_zones` documents, all with pedestrian and vehicle states `UNKNOWN`.
+- Reviewed the bundled OpenStreetMap-based reference data. Eighteen campus zones are in `campus_zones`; three landmarks remain local map references and are not proposed for that collection. Coordinates are not field-surveyed. `isFloodProne=false` is the dataset's no-verified-hotspot-flag default, not evidence of no historical flooding or safety.
+- Added `tools/firestore-tests/import-campus-zones-production.cjs`. It defaults to read-only dry-run, targets only the exact project, lists and skips existing IDs, writes only missing `campus_zones` records, uses an atomic Firestore commit with `currentDocument.exists=false` for every create, sets pedestrian/vehicle status to `UNKNOWN`, and verifies created records. It refuses to run with Emulator host variables set. No `--apply` run or production write occurred.
+
+Pending
+- User approval is required before any production write. Manual field verification of all coordinates and future hazard data remains outstanding. No production user/account/document outside `campus_zones` was queried or modified, no security rules were changed, and billing remains unchanged.
+
+
+APPROVED PRODUCTION CAMPUS ZONE IMPORT — 28 DECEMBER 2026
+========================================================
+
+User approval
+- The user explicitly approved importing the reviewed 18 campus zones to project umfloodwatch-5b713, requested the KK1 display label "Kolej Kediaman Tunku Abdul Rahman (KK1)", and prohibited overwrites, profile changes, rules changes, billing, synthetic incidents and landmark import.
+
+Source changes and production write
+- Updated the reviewed asset entry for college-kk1 to the requested display label. Three local landmarks remain separate and were not imported.
+- Ran a final read-only production dry-run. The collection contained 0 documents and all 18 dataset IDs were missing. Executed the create-only production script as one atomic Firestore commit with currentDocument.exists=false on each write. It created 18 documents and skipped/overwrote 0 existing documents.
+- Only campus_zones was written. User profiles, other collections, security rules and billing were not changed. No synthetic incidents were created.
+
+Verification
+- Read back exactly 18 production campus_zones documents. IDs match the 18-zone dataset, zone types and updated names match, all GeoPoint coordinates match the asset within 1e-9 degrees, and pedestrianStatus/vehicleStatus are UNKNOWN on all records. Firestore REST field types match CampusZone.java: strings, GeoPoint, Boolean, Timestamp and nullable fields. The KK1 document has the requested display name.
+- Read the active production Rules release. Signed-in users can list campus_zones. A password-authenticated user may update only their own permitted profile fields, including subscribedZoneIds. Subscription validation allows up to five unique IDs and requires each referenced campus_zones document to exist. No rules were deployed or changed.
+- The production app query is AccountRepository.zones() with Source.SERVER and the installed APK was confirmed to use production Firebase routing. No app screen was navigated, no user was signed out, and no subscription/profile write was performed. The production rule and code path are compatible, while the user retains manual UI acceptance testing.
+- The existing APK was not reinstalled. The user account session was left untouched.
+
+Pending
+- Coordinates are approximate OSM references and still need UM field verification. The user will manually test subscription selection. No commit or push was made for these source/documentation updates.
+
+
+Post-import verification follow-up
+- Re-ran the production importer's default dry-run after import. It found all 18 zone IDs already present and planned 0 writes.
+- Verified every production field wrapper against CampusZone.java, including GeoPoint, Boolean, Timestamp and nullable fields, exact source coordinates, all UNKNOWN statuses, all IDs, names and types.
+- Rebuilt the Emulator-connected Debug APK with JBR 21 / Gradle 8.9 after the KK1 asset update. :app:assembleDebug and :app:testDebugUnitTest passed. JUnit reports 25 tests, 0 failures. BuildConfig.USE_FIREBASE_EMULATORS is true in that local artifact. It was not installed over the user's production-connected app.
+- No in-app navigation or profile/subscription write was made. Live production rules and the AccountRepository Source.SERVER query path were checked. Manual UI retrieval/subscription acceptance remains with the user.
+
+
+LOCAL M03-M05 MANUAL TEST ENVIRONMENT — 28 DECEMBER 2026
+=======================================================
+
+User instruction
+- Prepare local Auth/Firestore Emulators, trusted backend, CPU image model and local photo storage for manual M03/M04/M05 acceptance. Preserve production account/data, install the Emulator APK, create a verified synthetic local UM student account, optionally prepare an authorized photo, and do not create reports or navigate the UI.
+
+Environment and verification
+- Existing Auth Emulator (127.0.0.1:9099), Firestore Emulator (127.0.0.1:8080), pinned CPU model (127.0.0.1:8788, revision 1fb5408) and loopback trusted backend (127.0.0.1:8787) were already running and health-checked. The backend reports local photo storage. Eighteen campus_zones exist locally. The flood_reports, alerts and public_reports Emulator collections each had 0 documents at final count.
+- Created one synthetic Auth Emulator account with emailVerified=true and a local users/{uid} profile marked STUDENT, commuteMode WALKING and no subscriptions. Verified local password sign-in. Generated credentials were shared directly in chat and intentionally omitted from this log. No real email was sent and no production account was created.
+- Generated an original synthetic test image and copied it to the Medium Phone API 37 Emulator Gallery at Pictures/UMFloodWatchTest/SYNTHETIC_TEST_ONLY_NOT_REAL.png. MediaStore indexing was confirmed. It is not a real flood photograph or incident evidence.
+- Built with JBR 21 / Gradle 8.9 using -PlocalFirebaseEmulators=true. Installed with adb install -r. SHA-256 of installed base.apk matched the Emulator build exactly. No app data was cleared, no app screen was launched or navigated, and no report or subscription was created.
+- Production Firebase was not accessed or modified during this setup. No security rules, billing, reports, alerts or user profiles were changed in production. Local setup is ready for user-operated testing.
+
+
+COMMUNITY REPORT PUBLICATION AND VERIFICATION REFINEMENT — 28 DECEMBER 2026
+===========================================================================
+
+Exact user prompt
+
+```text
+We have decided to refine the incident publication
+workflow for UM FloodWatch.
+
+The current mandatory manual approval process
+creates unnecessary delays for campus incident reports.
+
+Implement AI-assisted automatic community report
+publication combined with Community Verification.
+
+Remove mandatory manual approval for ordinary eligible
+community reports while retaining moderation and
+exception-handling capabilities.
+
+==================================================
+1. AUTOMATIC COMMUNITY PUBLICATION
+==================================================
+
+Implement automatic sanitized public report creation
+through the trusted backend.
+
+Eligible reports must:
+
+- Be submitted by verified UM students or staff.
+- Pass existing schema and ownership validation.
+- Have a valid campus zone.
+- Pass appropriate image and input validation.
+- Preserve private reporter information.
+
+A successful eligible AI assessment may trigger
+automatic publication as a community report.
+
+Do not describe automatic publication as official
+UM verification.
+
+Use clear labels:
+
+- AI Assessed
+- Unverified
+- Community Confirmed
+- Cleared Reported
+- Expired
+- Resolved
+
+Preserve the original private report and assessment.
+
+Do not allow Android clients to directly create
+authoritative public projections.
+
+==================================================
+2. AI ASSESSMENT
+==================================================
+
+Preserve genuine local AI inference.
+
+Record appropriate structured assessment results:
+
+- Model label
+- Confidence
+- Model version
+- Assessment timestamp
+- Assessment status
+
+Keep the user-reported severity separate from AI output.
+
+Do not infer exact water depth from photographs.
+
+Do not use the current single synthetic test result
+to establish production confidence thresholds.
+
+Handle unrelated photographs, inconclusive assessments
+and processing failures appropriately.
+
+Preserve manual exception review for rejected,
+disputed or uncertain cases.
+
+Do not automatically assign UNSAFE or SAFE status
+based solely on AI predictions.
+
+==================================================
+3. COMMUNITY VERIFICATION
+==================================================
+
+Integrate the existing CONFIRM and CLEARED vote system.
+
+Implement:
+
+- Unique votes per user
+- Duplicate prevention
+- Trusted vote aggregation
+- Visible confirmation counts
+- Independent user confirmation
+- Conflicting evidence handling
+- Stale-report handling
+
+Use configurable demonstration thresholds for
+community confirmation and cleared reports.
+
+Do not allow a single vote to resolve an incident.
+
+Do not automatically declare a location safe
+based on community votes.
+
+==================================================
+4. MAP AND ALERT INTEGRATION
+==================================================
+
+When an eligible community report is published:
+
+- Display an appropriate community incident marker.
+- Display the incident in Public Reports.
+- Generate an appropriately labelled advisory alert
+  for subscribed users.
+- Display latest report information in zone details.
+
+Keep community reports separate from authoritative
+campus risk classifications.
+
+Distinguish community advisories from official alerts.
+
+Do not automatically change authoritative zone status
+without sufficient validated evidence.
+
+==================================================
+5. SYNTHETIC TEST DATA
+==================================================
+
+For the existing synthetic report:
+
+Report ID: J9FrwhdINc5vUJ87NEch
+
+I authorize local Emulator-only testing using this
+existing synthetic report.
+
+Implement a trusted local demonstration marker
+that propagates to public reports, map markers,
+report details and alerts.
+
+Clearly display:
+"TEST ONLY – Simulated incident"
+
+Do not fabricate official HTTPS verification sources.
+
+Do not publish synthetic incidents to production.
+
+Do not send notifications to real users.
+
+Preserve existing test accounts and campus data.
+
+==================================================
+6. TESTING
+==================================================
+
+Verify:
+
+- Successful automatic community publication
+- AI assessment persistence
+- Public report visibility
+- Synthetic data labelling
+- Map incident marker
+- Subscribed-user advisory generation
+- Duplicate publication prevention
+- Unauthorized publication prevention
+- Independent community voting
+- Conflicting votes
+- Image assessment failure
+- Expired reports
+- Privacy protection
+
+Run all existing regression tests and relevant
+new integration tests.
+
+Preserve the current local Firebase Emulator environment.
+
+Do not restart services unnecessarily.
+Do not lose existing test data.
+Do not modify production Firebase.
+Do not enable billing.
+Do not commit or push without approval.
+
+Keep the application ready for my manual testing.
+
+Communicate in Chinese.
+
+Report actual implementation and test results.
+```
+
+AI-assisted implementation changes
+- Added server-side automatic publication for eligible verified UM-member FLOOD reports only, with schema, owner, zone, JPEG and assessment checks. Added transaction-based idempotence and a sanitized projection that omits reporter UID, description, exact location and photo path. Added an expiring `COMMUNITY_ADVISORY` and publication event record. Retained manual publication, resolution, exception and zone-review routes.
+- Persisted nested `aiAssessment` fields `modelLabel`, `confidence`, `modelId`, `modelVersion`, `assessedAt` and `status`, and corresponding public display fields. User-reported severity remains unchanged and `aiSeverity` remains null. Unrelated incident types, non-flood labels, low-confidence output and processing failures do not automatically publish. Threshold defaults remain local demonstration values.
+- Tightened the local proposed Firestore rules so report owners cannot create votes on their own reports. Changed Android vote writes to create-only behavior. The trusted local aggregator ignores owner votes and reports threshold conflict without resolving the report or changing authoritative zone status. Added stale report expiry.
+- Updated Android Firestore model fields, report feed details, map markers/zone latest-report details, and alert presentation for AI/community status. Community advisory cards are limited to the signed-in user's subscribed zones, and notification eligibility is retried after a delayed profile subscription snapshot. Synthetic alert notifications are suppressed. Added local moderator `publish-demo` and stale-expiry commands. The authorized report `J9FrwhdINc5vUJ87NEch` was marked and published only in the local Emulator using the exact required label. Its pre-existing AI summary and verification status were verified unchanged. Its stored document has no structured `aiAssessment`, so no model label, confidence or timestamp was reconstructed in the public projection. A separate integration fixture exercised genuine local CPU inference. Its alert has no source URL. `gate-kl` pedestrian and vehicle statuses remain UNKNOWN.
+- Updated existing schema, integration, local-service, progress, limitations and project-context documentation. No student contribution or human UI acceptance was claimed. No production Firebase data, rules, billing, authentication, or user profiles were changed. No commit or push occurred.
+
+Verification
+- JDK 21 / Gradle 8.9 `:app:assembleDebug` and `:app:testDebugUnitTest` passed, 25/25 JVM tests. An Emulator build with `-PlocalFirebaseEmulators=true` passed and generated `USE_FIREBASE_EMULATORS=true`. It was installed with `adb install -r` on Android API 37 emulator-5554. Installed APK SHA-256 matched the build. The app was not launched or navigated.
+- Firestore rule tests passed sequentially: deny-all 4/4, proposed policy 15/15 and policy validation 11/11. M01 Auth/profile integration passed 1/1. Its test-created account/profile and `m01-test-zone` fixture were removed after the run. M02 integration passed 1/1 after changing its fixture to query the authorized J9 demo report and clean up its temporary account/profile; it created no additional report. M03 Emulator integration passed 1/1. M04 integration using the actual pinned local CPU model passed 1/1 after reloading the model process so `/assess` returned model ID and revision. Trusted-backend integration passed 2/2, covering auto-publication, idempotency, privacy, synthetic label, independent and conflicting votes, unrelated/failed input, expiry and unchanged zone status. Local service tests passed 14/14.
+- The first parallel rules-suite attempt had four failures because suites cleared the same isolated demo-project namespace at once. Sequential reruns passed all 26 policy/validation cases plus baseline 4/4. No UM Emulator data was wiped. Auth/Firestore Emulator processes were not restarted. The model and local backend were restarted only to load the finalized source. All required local services remain running.
+- After the final Alerts subscription-filter change, JDK 21 Gradle assemble and JVM unit tests passed again, 25/25. The current API 37 Emulator APK was installed with `adb install -r` without clearing app data or launching the UI. Installed and local APK SHA-256 values match, and generated BuildConfig confirms `USE_FIREBASE_EMULATORS=true`.
+
+Outstanding checks
+- The user has not yet manually inspected the new UI after installation. The model revision `1fb5408`, the 0.70 AI threshold and 3-vote defaults have not been validated against representative UM images or field evidence. This implementation is local-only. Production trusted hosting, photo access, moderator identity, rules review and real notification delivery remain unconfigured and were not deployed.
+
+
+## Production and Emulator application variants · 28 December 2026
+
+User request, captured exactly:
+
+```text
+Please permanently resolve the confusion between
+production and local Emulator APK installations.
+
+Implement separate Android build variants:
+
+Production:
+- Application ID: com.um.floodwatch
+- App name: UM FloodWatch
+- Production Firebase configuration
+
+Development:
+- Application ID: com.um.floodwatch.dev
+- App name: UM FloodWatch DEV
+- Firebase Authentication Emulator
+- Firestore Emulator
+- Local trusted backend
+- Local AI model
+
+Allow both applications to be installed simultaneously
+without overwriting each other.
+
+Use an appropriate Gradle build variant configuration.
+
+Ensure Firebase initialization is correct for both
+application IDs. Do not simply change the package
+suffix without resolving Firebase configuration.
+
+Make the development version visually distinguishable
+with a small DEV indicator.
+
+Preserve all existing functionality, production
+accounts, local test accounts and Firestore data.
+
+Do not modify production Firebase resources.
+Do not enable billing.
+Do not restart healthy Emulator services.
+
+After implementation:
+
+1. Build both variants using JDK 21.
+2. Install the DEV variant alongside the existing app.
+3. Verify the actual installed DEV APK connects to
+   the local Firebase Emulators.
+4. Verify the existing local synthetic student account.
+5. Preserve the existing J9 report.
+6. Prepare a fresh synthetic test photograph covering
+   a flood scenario for another manual submission.
+7. Leave both applications available for my testing.
+
+Also fix the two previously observed UI issues:
+- Duplicate Unverified labels.
+- Routes content appearing under the Alerts tab.
+
+Run regression tests and update project documentation.
+
+Do not commit or push yet.
+Communicate in Chinese.
+```
+
+AI-assisted changes
+- Added Gradle `production` and `development` flavors. Production keeps `com.um.floodwatch` and Google Services registration. Development uses `com.um.floodwatch.dev`, its own display name and DEV badge, skips production Google Services processing, initializes explicit local Firebase options and routes Auth/Firestore to Android Emulator hosts.
+- Removed duplicate `Unverified` output through a shared combined-label function and regression tests. Initialized the correct Alerts panel and hid Alerts-only status when Routes or Contacts is active. Refined alert metadata format strings and made the DEV badge text readable. Kept a startup log for local emulator routing with a targeted Lint suppression instead of adding a logging dependency.
+- Added/updated README, setup, testing, project-context and progress records. No user account credentials, Firebase secrets, production data or synthetic report data were written to docs or Git.
+
+Verification
+- JDK 21.0.13.1 / Gradle 8.9: both production and development Debug APKs assembled. Both flavor unit suites passed 28/28. Both flavor Lint tasks passed with 0 errors and 11 warnings each. Kotlin metadata diagnostics from the pinned MapLibre dependency remain in Lint output but did not fail the build.
+- Installed development APK hash matched the build. `com.um.floodwatch` remained installed and was not replaced. Runtime log confirmed the installed DEV app uses local Auth/Firestore Emulators. The local synthetic Auth account is verified; its Firestore profile still has three zone subscriptions including `gate-kl`. The 18 campus zones and J9 report/public projection/alert were verified read-only. Auth, Firestore, trusted backend and model services remained healthy.
+- Added a fictional, clearly named test image to the Android Emulator Gallery. No flood report was submitted. No UI navigation smoke was run after installation, leaving visual acceptance for the user. Production Firebase and billing were untouched. No commit or push occurred.
+
+
+## M05 tab switching regression fix · 28 December 2026
+
+User request, captured exactly:
+
+```text
+I found a reproducible UI bug during manual testing
+of UM FloodWatch DEV.
+
+M05 Alerts tab switching is still incorrect.
+
+Steps to reproduce:
+1. Open Alerts. The correct alert content appears.
+2. Select Routes.
+3. Select Alerts again.
+4. Alerts is highlighted, but Routes content remains
+   visible instead of the alert list.
+
+Inspect AlertsFragment.java.
+
+The previously pushed GitHub implementation contains:
+
+binding.alertsTabs.addOnButtonCheckedListener(
+    (group, checkedId, checked) -> {
+        showPanel(checkedId);
+    });
+
+Check whether the current implementation still
+processes unchecked events.
+
+Only respond to checked == true events where appropriate.
+
+Ensure the selected tab and visible panel are always
+consistent, including after asynchronous data updates.
+
+Test all transitions:
+
+- Alerts → Routes → Alerts
+- Alerts → Contacts → Alerts
+- Routes → Contacts → Routes
+- Contacts → Routes → Alerts
+- Repeated rapid switching
+- Screen rotation and returning from other screens
+
+Also inspect M03 Reports tabs for the same potential
+MaterialButtonToggleGroup issue.
+
+Fix the root cause directly.
+
+Build and reinstall only the DEV variant.
+Preserve existing application data, test accounts,
+reports, subscriptions and local backend services.
+
+Do not modify production Firebase.
+Do not commit or push yet.
+
+Communicate in Chinese.
+```
+
+AI-assisted changes
+- Fixed the `AlertsFragment` toggle listener to return on unchecked events. Kept panel selection and visibility synchronized. Added validation and Fragment saved-state handling so the active subtab survives rotation. Async Firestore callbacks update content without changing the selected panel.
+- Confirmed `ReportsFragment` already ignores unchecked events. Added `tools/firestore-tests/alerts-tabs-ui-smoke.cjs` and `test:alerts-tabs` for repeatable DEV-only UI checks. Updated runbooks and verification history.
+
+Verification
+- JDK 21 / Gradle 8.9 `:app:assembleDevelopmentDebug` and `:app:testDevelopmentDebugUnitTest` passed. DEV Lint passed with 0 errors and 11 warnings. Only the DEV APK was reinstalled, with `adb install -r`; installed and built SHA-256 matched. Production remained installed.
+- UI smoke passed all requested Alerts/Routes/Contacts sequences, rapid switching, rotation with panel restoration, return from Map/Reports, and Reports tab/feed visibility. Rotation settings were restored and the DEV app was left on Alerts.
+- Read-only Auth/Firestore checks confirmed the verified synthetic test account, profile/subscriptions, 18 campus zones and J9 report/projection/alert remain. A second active local report/projection/alert was present at final read; its origin is unknown and it was not changed. The UI test never opened the report form or wrote Firestore. Backend and model health remained ready. No production Firebase action or commit/push occurred.
+
+
+## Email-verification countdown resource fix · 29 December 2026
+
+User request, captured exactly:
+
+```text
+I have identified the root cause of the registration
+runtime crash through Logcat and source code inspection.
+
+Exception:
+java.util.UnknownFormatConversionException: Conversion = ' '
+
+Stack trace:
+ProfileFragment.updateResendButton(ProfileFragment.java:207)
+ProfileViewModel.lambda$sendVerification$5(ProfileViewModel.java:238)
+
+Root cause:
+app/src/main/res/values/plurals.xml
+
+The account_resend_countdown resource incorrectly uses:
+
+Resend available in %1 second
+Resend available in %1 seconds
+
+Replace them with:
+
+Resend available in %1$d second
+Resend available in %1$d seconds
+
+Please directly fix this issue.
+
+Additionally:
+
+1. Inspect all strings.xml and plurals.xml resources
+   for similar malformed format specifiers.
+2. Check all getQuantityString and formatted getString
+   calls for argument compatibility.
+3. Test countdown rendering at 60, 30, 2, 1 and
+   0 seconds.
+4. Add an Android resource regression test covering
+   the actual countdown formatting.
+5. Verify registration and resend verification flows
+   no longer crash.
+6. Check whether my newly registered account already
+   exists in the local Auth Emulator and Firestore.
+7. Preserve all existing accounts and application data.
+8. Build and reinstall developmentDebug only.
+9. Run relevant regression tests and Android Lint.
+10. Verify the fix through actual emulator interaction.
+
+Do not restart healthy local services.
+Do not wipe application data.
+Do not modify production Firebase.
+Do not commit or push yet.
+
+Communicate in Chinese.
+```
+
+AI-assisted changes
+- Corrected both `account_resend_countdown` forms to use `%1$d`.
+- Added a JVM source-resource regression test and an Android instrumentation test that formats the compiled plural through `Resources.getQuantityString` at 60, 30, 2, 1 and 0 seconds. Added the AndroidX test runner configuration needed by that instrumentation test.
+- Reviewed all three strings/plurals resource files and formatted Java resource calls. No other malformed placeholders or argument-count mismatches were found. `ProfileFragment` passes a `long` format value to `%1$d`, confirmed by the Android resource test.
+
+Verification
+- JBR 21.0.13.1 / Gradle 8.9 `:app:assembleDevelopmentDebug`, `:app:testDevelopmentDebugUnitTest`, `:app:connectedDevelopmentDebugAndroidTest` and `:app:lintDevelopmentDebug` succeeded. Unit tests passed 29/29 and the Android resource test passed 1/1. Lint completed with 0 errors and 11 warnings, consisting of eight dependency advisories, one root-frame suggestion and two overdraw notices.
+- Reinstalled only `com.um.floodwatch.dev` with `adb install -r`. The installed APK SHA-256 matched the DevelopmentDebug artifact. `com.um.floodwatch` remained installed. Startup log confirmed the DEV build uses local Auth and Firestore Emulators for `umfloodwatch-5b713`. No `UnknownFormatConversionException` or target-app crash appeared in the recent log.
+- Opened the DEV Profile and registration form and exercised empty-form validation. The form stayed open with validation feedback and no account was created. Auth Emulator has 12 accounts. The three newest are unverified and each has a matching `users/{uid}` profile. The app is signed out and no UID/email was supplied to identify which account belongs to the user, so an authenticated resend tap could not be performed. The formatting failure path is covered by the passing Android resource test.
+- Android `system_server` became unavailable during interactive testing. Cold-booted the existing Medium Phone API 37 AVD without `-wipe-data`; the DEV package remained installed. Auth, Firestore, backend and model services stayed healthy. Production Firebase was untouched. No commit or push occurred.
+
+## Local Auth Emulator verification link · 29 December 2026
+
+User request, captured exactly:
+
+```text
+I have signed in to my newly registered account
+in UM FloodWatch DEV.
+
+Locate the latest verification link for my currently
+signed-in account in the local Auth Emulator.
+
+Complete verification through the actual local
+verification link.
+
+Do not manually override the verification flag.
+Do not modify production Firebase.
+Do not restart services or clear data.
+
+Leave the application ready for my manual testing.
+```
+
+AI-assisted actions
+- Read the email shown on the active DEV verification screen only in memory and matched it to exactly one local Auth Emulator account. Retrieved that account's pending `VERIFY_EMAIL` action links and selected the latest entry in the Emulator response order.
+- Validated the action link was an `http://127.0.0.1:9099/emulator/action` `verifyEmail` link, then followed the actual local link with an HTTP GET. No Auth user flag was directly edited.
+- Tapped the app's `I have verified my email` control so FirebaseUser and its ID token reloaded through the Android SDK.
+
+Verification
+- Admin SDK read from the local Auth Emulator reports the matched user as `emailVerified=true`. The corresponding local `users/{uid}` Firestore profile exists. The DEV Profile screen now shows `Email verification confirmed.` and `Verified`.
+- Auth, Firestore, trusted backend and model service health checks returned HTTP 200. No service was restarted, no data was cleared, production Firebase was untouched, and no email, UID, action code or link was recorded here. The app is left on Profile for manual testing. No commit or push occurred.
+## M04 Campus Information query regression · 29 December 2026
+
+User prompt, recorded verbatim
+
+```text
+I discovered a reproducible M04 Campus Information
+query bug during manual acceptance testing.
+
+Current behaviour:
+
+1. Search KL Gate.
+2. Search FSKTM.
+3. Search KK10, which has no active reports.
+4. The previous KL Gate and FSKTM reports remain
+   displayed instead of showing no matching reports.
+5. Leaving the page and returning sometimes produces
+   a different result.
+
+Inspect ReportsFragment.java, particularly
+answerQuestion() and the public report listener.
+
+Fix the actual root causes directly.
+
+TASK 1 – Campus zone matching
+
+The previously pushed implementation uses:
+
+\`lower.contains(zone.getValue().toLowerCase(Locale.ROOT))\`
+
+This may fail when users enter campus abbreviations.
+
+Support:
+- Full campus zone names
+- Zone IDs
+- FSKTM
+- KK1 through KK13
+- KL Gate
+- PJ Gate
+- Damansara Gate
+- Case-insensitive matching
+- Leading and trailing whitespace
+- Relevant natural-language questions
+
+Reuse the existing campus dataset and map search
+logic where appropriate.
+
+Ensure KK1 does not accidentally match KK10,
+KK11, KK12 or KK13.
+
+TASK 2 – Correct query results
+
+Every search must replace the previous answer.
+
+Expected behaviour:
+
+KL Gate → Only relevant KL Gate reports.
+
+FSKTM → Only relevant FSKTM reports.
+
+KK10 → No active published reports for KK10,
+if no reports exist.
+
+abcdefg → Location or question not recognized.
+
+Blocked roads → Only relevant blocked-road reports.
+
+Show all reports → All applicable active reports.
+
+Never return all reports simply because campus
+zone matching failed.
+
+Distinguish between:
+- Recognized location without reports
+- Unrecognized location
+- Empty input
+- Data loading
+- Network failure
+- No published reports
+
+Never imply that a location without reports is safe.
+
+TASK 3 – Data consistency
+
+Review:
+- publicItems.clear()
+- Firestore snapshot listener lifecycle
+- startReportListener()
+- Advisory tab initialization
+- Switching between Public, My Reports and Advisory
+- Fragment recreation and asynchronous updates
+
+Ensure Advisory always has access to current
+authorized public report data regardless of the
+previously selected tab.
+
+Prevent stale results and asynchronous race conditions.
+
+TASK 4 – UI corrections
+
+The Most recent sorting dropdown is incorrectly
+visible on the Advisory tab.
+
+Hide all report-feed sorting and filtering controls
+when Advisory is selected.
+
+Improve the Campus Information interface.
+
+Add optional quick-search chips for:
+- KL Gate
+- PJ Gate
+- FSKTM
+- Nearby incidents
+- All active reports
+
+Only include shortcuts with working functionality.
+
+Use concise user-friendly responses.
+
+TASK 5 – Regression testing
+
+Test the following sequence without leaving the page:
+
+KL Gate → FSKTM → KK10 → abcdefg → KL Gate
+
+Also test:
+- Lowercase queries
+- Uppercase queries
+- KK1 versus KK10
+- Full zone names
+- Natural-language questions
+- Rapid repeated searches
+- Returning from other tabs
+- Screen rotation
+- Empty and unavailable report data
+
+Verify the actual results against Firestore Emulator
+data, including the existing KL Gate and FSKTM reports
+if they remain active.
+
+Preserve all existing reports, accounts, votes,
+subscriptions and local backend services.
+
+Build and reinstall the DEV variant only.
+
+Do not modify production Firebase.
+Do not restart healthy services.
+Do not commit or push yet.
+
+Communicate in Chinese.
+```
+
+AI-assisted changes and decisions
+- Added `CampusInformationQuery` to normalize and parse questions against existing campus zone IDs/names, parenthetical abbreviations and gate aliases. Phrase boundaries prevent KK1 from matching KK10–KK13. Explicit intents cover blocked roads, nearby and all active reports. Unrecognized input never falls back to the unfiltered feed.
+- Refactored `ReportsFragment` to keep the public report listener independent of My Reports. Listener, view and UID generations reject late callbacks; each accepted public snapshot replaces the cache. Remote campus-name snapshots refresh names on already loaded report items. Query answers are recalculated for every question and snapshot. Saved tab and question state restore after view recreation.
+- Added distinct empty, unrecognized, loading, no-published-data, no-active-report, permission and network/service messages. Copy avoids implying that no reports means a location is safe. Nearby results remain location-dependent.
+- Hid feed filters and sort control for Advisory. Added KL Gate, PJ Gate, FSKTM, Nearby incidents and All active reports quick-search chips. Added pure-Java tests for parsing, exact filtering, empty data states and access/network error classification. Added the Emulator-backed UI smoke script `tools/firestore-tests/reports-query-ui-smoke.cjs`.
+- This was a targeted correction and review of the existing M04 implementation. No human/student authorship is claimed.
+
+Verification
+- JBR 21.0.13.1 / Gradle 8.9 `:app:testDevelopmentDebugUnitTest`, `:app:assembleDevelopmentDebug` and `:app:lintDevelopmentDebug` succeeded. JVM results were 36/36. Lint had 0 errors and 11 warnings, eight dependency-version notices, one `MergeRootFrame` suggestion and two `Overdraw` notices. Existing MapLibre/Kotlin metadata 2.2.0 vs 2.0.0 diagnostics were printed during lint analysis, which still completed successfully.
+- Reinstalled only `com.um.floodwatch.dev` with `adb install -r`, preserving app data. DEV and production package IDs remain installed. Full API 37 UI smoke passed the specified KL Gate → FSKTM → KK10 → `abcdefg` → KL Gate sequence, casing, KK1/KK10, gate/zone IDs, campus full names, natural-language questions, blocked-road and all-report filters, nearby guidance, quick chips, rapid searches, Public→Advisory return, empty input and rotation/scroll restoration.
+- Read-only Firestore Emulator REST checks using the emulator owner test token found 18 campus zone documents and two published active projections: `J9FrwhdINc5vUJ87NEch` at `gate-kl`, and `lhBBlhzhGntGbe4RkI70` at `faculty-fsktm`. UI searches and checks were read-only. Auth/Firestore Emulator and the trusted-backend port remained listening. No report, vote, profile, subscription or production data was written. No service was restarted, and no commit or push occurred.
+
+## 2026-12-29 | Final QA and implementation audit
+
+**Request** The user requested a five-module compliance audit, fixes for Alerts empty-state timing and synthetic-demo labels, both-variant regression tests, docs/FINAL_AUDIT.md, and accurate AI usage records.
+
+**Changes** Updated Alerts state rendering to wait for alert and subscription snapshots, show a retryable load error, and replace stale empty copy. Unified synthetic-demo inference and fallback labels across report, map and alert projections. Updated the local trusted backend to repair synthetic metadata on idempotent publication and added focused tests. Created docs/FINAL_AUDIT.md.
+
+**Verification** JBR 21.0.13.1 / Gradle 8.9: development and production each passed 44/44 unit tests and assemble; lint completed with 0 errors and 11 warnings per flavor. Local service unit suite passed 14/14. JavaScript syntax and git diff --check passed.
+
+**Not verified in this pass** Auth/Firestore/backend/model Emulator integration and rendered DEV UI. Ports 8080, 9099, 8787 and 8788 had no listeners, and ADB could not connect. No service was started or restarted. No production Firebase, data, billing or Git remote changes were made. Project Planning.pdf text extraction remained blocked by local reader access; this limitation is stated in the audit.

@@ -17,5 +17,5 @@
 
 ## Verification
 
-- Check Git status before edits. Run `gradlew.bat :app:assembleDebug` on Windows and relevant unit, emulator, rules, UI, and lint checks. Distinguish test results from unverified external-service behavior.
+- Check Git status before edits. Run both `gradlew.bat :app:assembleProductionDebug :app:assembleDevelopmentDebug` on Windows (or the corresponding `./gradlew` tasks on Unix) and relevant unit, emulator, rules, UI, and lint checks. Use the development flavor for local Emulator testing. Distinguish test results from unverified external-service behavior.
 - Read `docs/PROJECT_CONTEXT.md`, `docs/PROGRESS.md`, `docs/DATABASE_SCHEMA.md`, and `docs/INTEGRATION_CONTRACT.md` before changing shared contracts.

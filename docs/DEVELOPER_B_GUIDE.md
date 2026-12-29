@@ -17,7 +17,7 @@ git remote -v
 ~~~
 
 3. Open the cloned root in Android Studio. Use the Gradle wrapper, Android SDK 35, a compatible JDK 21 for Gradle 8.9, and Java 17 language compatibility. Install the Android SDK platform 35 and required build tools. Create an emulator with API 26 or later. Let Gradle sync finish. Keep the single app module, Java, XML, Material and View Binding.
-4. Run `.\gradlew.bat :app:assembleDebug` and launch the debug app on the emulator. Record actual results and any environment errors.
+4. Run `.\gradlew.bat :app:assembleProductionDebug :app:assembleDevelopmentDebug`. Use the production flavor only for production Firebase and the development flavor for local Auth/Firestore Emulator work. Record actual results and any environment errors.
 
 ## Firebase configuration
 

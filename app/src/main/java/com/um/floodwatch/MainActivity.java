@@ -1,6 +1,7 @@
 package com.um.floodwatch;
 
 import android.os.Bundle;
+import android.view.View;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
@@ -27,6 +28,8 @@ public final class MainActivity extends AppCompatActivity implements NavigationH
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        binding.appHeader.developmentBadge.setVisibility(
+            BuildConfig.IS_DEVELOPMENT_BUILD ? View.VISIBLE : View.GONE);
         WindowCompat.getInsetsController(getWindow(), binding.getRoot())
             .setAppearanceLightNavigationBars(getResources().getBoolean(R.bool.light_system_bars));
         ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, insets) -> {

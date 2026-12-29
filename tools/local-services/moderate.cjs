@@ -4,8 +4,8 @@ if (!token || token.length < 32) {
   console.error("Set FLOODWATCH_LOCAL_MODERATOR_TOKEN in this terminal before using local moderation.");
   process.exit(2);
 }
-if (!action || !reportOrZoneId || !/^[A-Za-z0-9_-]{1,128}$/.test(reportOrZoneId)) {
-  console.error("Usage: node moderate.cjs publish <reportId> <reason> <httpsSourceUrl> | resolve <reportId> <reason> <httpsSourceUrl> | zone <zoneId> <pedestrianStatus> <vehicleStatus> <reason> <httpsSourceUrl> [expiryMinutes]");
+if (!action || (action !== "expire-stale" && (!reportOrZoneId || !/^[A-Za-z0-9_-]{1,128}$/.test(reportOrZoneId)))) {
+  console.error("Usage: node moderate.cjs publish <reportId> <reason> <httpsSourceUrl> | publish-demo <reportId> | resolve <reportId> <reason> <httpsSourceUrl> | zone <zoneId> <pedestrianStatus> <vehicleStatus> <reason> <httpsSourceUrl> [expiryMinutes] | expire-stale");
   process.exit(2);
 }
 let path;
@@ -13,6 +13,12 @@ let body;
 if (action === "publish" && args.length === 2) {
   path = `/v1/moderation/reports/${reportOrZoneId}/publish`;
   body = { reason: args[0], sourceUrl: args[1] };
+} else if (action === "publish-demo" && args.length === 0) {
+  path = `/v1/moderation/reports/${reportOrZoneId}/publish-demo`;
+  body = {};
+} else if (action === "expire-stale" && args.length === 0) {
+  path = "/v1/moderation/expire-stale";
+  body = {};
 } else if (action === "resolve" && args.length >= 2) {
   path = `/v1/moderation/reports/${reportOrZoneId}/resolve`;
   body = { reason: args[0], sourceUrl: args[1] };

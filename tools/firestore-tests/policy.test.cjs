@@ -87,6 +87,9 @@ test("deny authoritative writes even for a self-declared staff user", async () =
 });
 
 test("allow one vote and deny duplicate, forged and deleted votes", async () => {
+  await assertFails(setDoc(doc(verified(env, "alice"), "flood_reports/report1/votes/alice"), {
+    voteType: "CONFIRM", createdAt: serverTimestamp()
+  }));
   const db = verified(env, "bob");
   const vote = { voteType: "CONFIRM", createdAt: serverTimestamp() };
   const own = doc(db, "flood_reports/report1/votes/bob");

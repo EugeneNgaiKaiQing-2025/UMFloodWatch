@@ -5,7 +5,7 @@ Updated 28 December 2026. Plan for a 10–15 minute local Android Emulator demon
 ## Preparation
 
 1. Build with JDK 21 using the command in [SETUP_GUIDE.md](SETUP_GUIDE.md).
-2. Start an Android Emulator and install `app/build/outputs/apk/debug/app-debug.apk`.
+2. Start an Android Emulator and choose the app deliberately. Use `app/build/outputs/apk/production/debug/app-production-debug.apk` for production-connected `com.um.floodwatch`, or `app/build/outputs/apk/development/debug/app-development-debug.apk` for Emulator-connected `com.um.floodwatch.dev` (`UM FloodWatch DEV`). The two packages install side by side.
 3. Confirm network access if showing Open-Meteo weather. For the emulator-routed variant, use [the local startup script](../tools/local-services/README.md) to start Auth/Firestore Emulators, the pinned CPU model and the loopback adapter.
 4. Do not publish a real location, image or contact detail. The M04 automated example uses synthetic data and should be described as a local development demonstration.
 
