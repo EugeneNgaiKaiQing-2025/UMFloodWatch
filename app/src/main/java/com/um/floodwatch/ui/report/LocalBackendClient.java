@@ -7,6 +7,7 @@ import android.os.Looper;
 import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.auth.FirebaseUser;
 import com.um.floodwatch.BuildConfig;
+import com.um.floodwatch.ui.advisory.LocalAssessmentClient;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -48,14 +49,16 @@ public final class LocalBackendClient {
     }
 
     public void loadPhoto(FirebaseUser user, String reportId, PhotoCallback callback) {
-        if (!isAvailable(user) || !safeId(reportId)) { callback.onResult(null); return; }
+        if ((!isAvailable(user) && !LocalAssessmentClient.sharedEnabled()) || user == null
+                || user.isAnonymous() || !safeId(reportId)) { callback.onResult(null); return; }
         WORKER.execute(() -> {
             Bitmap bitmap = null;
             HttpURLConnection connection = null;
             try {
                 String token = Tasks.await(user.getIdToken(false)).getToken();
                 if (token == null) throw new IOException("Missing session token");
-                connection = (HttpURLConnection) new URL(ENDPOINT + "reports/" + reportId + "/photo").openConnection();
+                connection = (HttpURLConnection) new URL(LocalAssessmentClient.reportsEndpoint() + reportId + "/photo").openConnection();
+                connection.setInstanceFollowRedirects(false);
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(5000);
                 connection.setReadTimeout(20000);

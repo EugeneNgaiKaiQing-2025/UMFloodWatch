@@ -46,3 +46,7 @@ tools/local-services/__pycache__/
 **/firestore_export/
 **/firebase-export-*/
 **/phase12-password.txt
+
+# Shared Demo local Worker configuration
+tools/shared-demo-worker/wrangler.local.json
+tools/shared-demo-worker/.wrangler/

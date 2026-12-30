@@ -3,6 +3,11 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+val sharedBackendOrigin = providers.gradleProperty("floodWatchBackendOrigin").orElse("").get()
+require(sharedBackendOrigin.isEmpty() || Regex("https://[a-z0-9-]+\\.[a-z0-9-]+\\.workers\\.dev").matches(sharedBackendOrigin)) {
+    "floodWatchBackendOrigin must be an HTTPS workers.dev origin without a path."
+}
+
 android {
     namespace = "com.um.floodwatch"
     compileSdk = 35
@@ -20,12 +25,14 @@ android {
             dimension = "environment"
             buildConfigField("boolean", "IS_DEVELOPMENT_BUILD", "false")
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "false")
+            buildConfigField("String", "SHARED_REPORT_ORIGIN", "\"$sharedBackendOrigin\"")
         }
         create("development") {
             dimension = "environment"
             applicationIdSuffix = ".dev"
             buildConfigField("boolean", "IS_DEVELOPMENT_BUILD", "true")
             buildConfigField("boolean", "USE_FIREBASE_EMULATORS", "true")
+            buildConfigField("String", "SHARED_REPORT_ORIGIN", "\"\"")
         }
     }
     buildFeatures { viewBinding = true; buildConfig = true }

@@ -1,0 +1,18 @@
+{
+  "name": "umfloodwatch-private-staging",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-30",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "ai": { "binding": "AI" },
+  "kv_namespaces": [
+    { "binding": "PRIVATE_PHOTOS", "id": "REPLACE_WITH_NAMESPACE_ID" },
+    { "binding": "PRIVATE_ASSESSMENTS", "id": "REPLACE_WITH_NAMESPACE_ID" }
+  ],
+  "vars": {
+    "FIREBASE_PROJECT_ID": "replace-with-project-id",
+    "ENABLE_STAGING_UPLOADS": "false"
+  }
+}

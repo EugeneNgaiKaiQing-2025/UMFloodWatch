@@ -418,6 +418,7 @@ public final class AlertsFragment extends Fragment {
     private void buildContacts() {
         addContact(getString(R.string.contact_security), "03-7967 7777", getString(R.string.contact_security_description), "https://portal.um.edu.my/info/emergency-hotline");
         addContact(getString(R.string.contact_security_hotline), "03-7967 7070", getString(R.string.contact_security_description), "https://registrar.um.edu.my/security-office");
+        addContact(getString(R.string.contact_facilities), "03-7967 3999", getString(R.string.contact_facilities_description), "https://jpphb.um.edu.my/contact-us");
         addContact(getString(R.string.contact_clinic), "03-7967 3212", getString(R.string.contact_clinic_description), "https://portal.um.edu.my/info/emergency-hotline");
         addContact(getString(R.string.contact_ummc), "03-7949 2898", getString(R.string.contact_ummc_description), "https://portal.um.edu.my/info/emergency-hotline");
         addContact(getString(R.string.contact_ummc), "03-7949 2190", getString(R.string.contact_ummc_description), "https://portal.um.edu.my/info/emergency-hotline");

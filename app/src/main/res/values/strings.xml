@@ -191,6 +191,8 @@
     <string name="routes_open_map">Open campus map</string>
     <string name="contact_security">UM Security Office</string>
     <string name="contact_security_hotline">UM Security Office · 24-hour hotline</string>
+    <string name="contact_facilities">UM Estates and Facilities (JHB / former JPPHB)</string>
+    <string name="contact_facilities_description">General facilities enquiries, weekdays 9:00 am–4:30 pm, excluding public holidays</string>
     <string name="contact_security_description">On-campus security and emergency incidents</string>
     <string name="contact_clinic">UM Student Clinic</string>
     <string name="contact_clinic_description">Student health clinic</string>

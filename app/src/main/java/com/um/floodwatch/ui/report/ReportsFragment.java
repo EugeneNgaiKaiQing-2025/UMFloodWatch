@@ -510,7 +510,24 @@ public final class ReportsFragment extends Fragment {
         AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
             .setTitle(R.string.report_detail_title).setMessage(body).setPositiveButton(android.R.string.ok, null);
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (!item.publicProjection && user != null && !user.isAnonymous()
+        boolean sharedAssessment = com.um.floodwatch.ui.advisory.LocalAssessmentClient.sharedEnabled();
+        if (!item.publicProjection && user != null && !user.isAnonymous() && sharedAssessment) {
+            builder.setNeutralButton("Private photo analysis", (dialog, which) -> {
+                com.um.floodwatch.ui.advisory.LocalAssessmentClient client = new com.um.floodwatch.ui.advisory.LocalAssessmentClient();
+                client.loadPrivateAssessment(user, item.id, outcome -> {
+                    if (!isCurrentAnalysisUser(user)) return;
+                    if ("NOT_FOUND".equals(outcome.status)) {
+                        LocalPhotoStorage storage = new LocalPhotoStorage(requireContext());
+                        java.io.File photo = storage.fileFor(user.getUid(), item.id);
+                        if (photo.isFile()) {
+                            client.assess(user, item.id, photo, result -> showPrivateAnalysis(user, result));
+                            return;
+                        }
+                    }
+                    showPrivateAnalysis(user, outcome);
+                });
+            });
+        } else if (!item.publicProjection && user != null && !user.isAnonymous()
             && ("PENDING".equals(item.verificationStatus) || "FAILED".equals(item.verificationStatus))) {
             builder.setNeutralButton("Run local AI assessment", (dialog, which) -> {
                 LocalPhotoStorage storage = new LocalPhotoStorage(requireContext());
@@ -522,16 +539,28 @@ public final class ReportsFragment extends Fragment {
             });
         }
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        if (com.um.floodwatch.BuildConfig.DEBUG && com.um.floodwatch.BuildConfig.USE_FIREBASE_EMULATORS
+        if (((com.um.floodwatch.BuildConfig.DEBUG && com.um.floodwatch.BuildConfig.USE_FIREBASE_EMULATORS)
+                || (sharedAssessment && !item.publicProjection))
             && currentUser != null && !currentUser.isAnonymous()) {
             builder.setNegativeButton(R.string.report_photo_view, (dialog, which) -> showPhoto(item, currentUser));
         }
         builder.show();
     }
 
+    private boolean isCurrentAnalysisUser(FirebaseUser expected) {
+        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+        return isAdded() && current != null && expected.getUid().equals(current.getUid());
+    }
+
+    private void showPrivateAnalysis(FirebaseUser user, com.um.floodwatch.ui.advisory.LocalAssessmentClient.Outcome outcome) {
+        if (!isCurrentAnalysisUser(user)) return;
+        new AlertDialog.Builder(requireContext()).setTitle("Private photo analysis")
+            .setMessage(outcome.summary).setPositiveButton(android.R.string.ok, null).show();
+    }
+
     private void showPhoto(ReportListItem item, FirebaseUser user) {
         new LocalBackendClient().loadPhoto(user, item.id, bitmap -> {
-            if (!isAdded()) { if (bitmap != null) bitmap.recycle(); return; }
+            if (!isCurrentAnalysisUser(user)) { if (bitmap != null) bitmap.recycle(); return; }
             if (bitmap == null) {
                 android.widget.Toast.makeText(requireContext(), R.string.report_photo_unavailable, android.widget.Toast.LENGTH_LONG).show();
                 return;
