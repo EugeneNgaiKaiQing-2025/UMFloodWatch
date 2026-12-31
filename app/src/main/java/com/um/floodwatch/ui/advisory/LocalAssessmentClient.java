@@ -20,56 +20,119 @@ import org.json.JSONObject;
 public final class LocalAssessmentClient {
     public interface Callback { void onResult(Outcome outcome); }
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor();
-    private static final String ENDPOINT = "http://10.0.2.2:8787/v1/reports/";
+    private static final String EMULATOR_REPORTS = "http://10.0.2.2:8787/v1/reports/";
+
+    public static boolean sharedEnabled() {
+        return !BuildConfig.USE_FIREBASE_EMULATORS && !BuildConfig.SHARED_REPORT_ORIGIN.isEmpty();
+    }
+
+    public static String reportsEndpoint() {
+        return sharedEnabled() ? BuildConfig.SHARED_REPORT_ORIGIN + "/v1/reports/" : EMULATOR_REPORTS;
+    }
 
     public static final class Outcome {
         public final boolean completed;
         public final String status;
         public final String summary;
-        private Outcome(boolean completed, String status, String summary) { this.completed=completed; this.status=status; this.summary=summary; }
-        public static Outcome unavailable() { return new Outcome(false, "PENDING", "Local AI service is unavailable. The report remains pending review."); }
+
+        private Outcome(boolean completed, String status, String summary) {
+            this.completed = completed;
+            this.status = status;
+            this.summary = summary;
+        }
+
+        public static Outcome unavailable() {
+            return new Outcome(false, "PENDING", sharedEnabled()
+                ? "Private analysis is unavailable. No public report was created."
+                : "Local AI service is unavailable. The report remains pending review.");
+        }
     }
 
     public void assess(FirebaseUser user, String reportId, File photo, Callback callback) {
-        if (!BuildConfig.DEBUG || !BuildConfig.USE_FIREBASE_EMULATORS || user == null || photo == null || !photo.isFile()) {
+        if ((!sharedEnabled() && (!BuildConfig.DEBUG || !BuildConfig.USE_FIREBASE_EMULATORS))
+                || photo == null || !photo.isFile()) {
+            callback.onResult(Outcome.unavailable());
+            return;
+        }
+        request(user, reportId, photo, callback);
+    }
+
+    public void loadPrivateAssessment(FirebaseUser user, String reportId, Callback callback) {
+        if (!sharedEnabled()) {
+            callback.onResult(Outcome.unavailable());
+            return;
+        }
+        request(user, reportId, null, callback);
+    }
+
+    private void request(FirebaseUser user, String reportId, File photo, Callback callback) {
+        if (user == null || user.isAnonymous() || reportId == null || !reportId.matches("[A-Za-z0-9_-]{1,128}")) {
             callback.onResult(Outcome.unavailable());
             return;
         }
         WORKER.execute(() -> {
             Outcome outcome;
+            HttpURLConnection connection = null;
             try {
                 String token = Tasks.await(user.getIdToken(false)).getToken();
                 if (token == null) throw new IOException("No current user token");
-                HttpURLConnection connection = (HttpURLConnection) new URL(ENDPOINT + reportId + "/photo").openConnection();
-                connection.setRequestMethod("POST");
+                String action = photo == null ? "/assessment" : "/photo";
+                connection = (HttpURLConnection) new URL(reportsEndpoint() + reportId + action).openConnection();
+                connection.setInstanceFollowRedirects(false);
+                connection.setRequestMethod(photo == null ? "GET" : "POST");
                 connection.setConnectTimeout(5000);
-                connection.setReadTimeout(120000);
-                connection.setDoOutput(true);
+                connection.setReadTimeout(photo == null ? 20000 : 120000);
                 connection.setRequestProperty("Authorization", "Bearer " + token);
-                connection.setRequestProperty("Content-Type", "image/jpeg");
-                connection.setFixedLengthStreamingMode(photo.length());
-                try (OutputStream output = connection.getOutputStream(); FileInputStream input = new FileInputStream(photo)) {
-                    byte[] buffer = new byte[8192]; int count;
-                    while ((count = input.read(buffer)) >= 0) output.write(buffer, 0, count);
+                if (photo != null) sendPhoto(connection, photo);
+                int status = connection.getResponseCode();
+                if (status == 404 && photo == null) {
+                    outcome = new Outcome(false, "NOT_FOUND", "No private analysis is available for this report.");
+                } else {
+                    if (status < 200 || status >= 300) throw new IOException("Assessment service rejected the request");
+                    outcome = readOutcome(connection);
                 }
-                int code = connection.getResponseCode();
-                InputStream response = code >= 200 && code < 300 ? connection.getInputStream() : connection.getErrorStream();
-                String body;
-                try (InputStream input = response; ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
-                    if (input == null) throw new IOException("Local AI backend returned no response");
-                    byte[] buffer = new byte[4096]; int count;
-                    while ((count = input.read(buffer)) >= 0) bytes.write(buffer, 0, count);
-                    body = bytes.toString("UTF-8");
-                } finally { connection.disconnect(); }
-                if (code < 200 || code >= 300) throw new IOException("Local AI backend unavailable");
-                JSONObject json = new JSONObject(body);
-                outcome = new Outcome(true, json.optString("verificationStatus", "REVIEW_REQUIRED"),
-                    json.optString("aiSummary", "Local model returned an assessment without a summary."));
             } catch (Exception failure) {
                 outcome = Outcome.unavailable();
+            } finally {
+                if (connection != null) connection.disconnect();
             }
             Outcome finished = outcome;
             new Handler(Looper.getMainLooper()).post(() -> callback.onResult(finished));
         });
+    }
+
+    private static void sendPhoto(HttpURLConnection connection, File photo) throws IOException {
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type", "image/jpeg");
+        connection.setFixedLengthStreamingMode(photo.length());
+        try (OutputStream output = connection.getOutputStream(); InputStream input = new FileInputStream(photo)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) >= 0) output.write(buffer, 0, count);
+        }
+    }
+
+    private static Outcome readOutcome(HttpURLConnection connection) throws Exception {
+        JSONObject result;
+        try (InputStream input = connection.getInputStream(); ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = input.read(buffer)) >= 0) {
+                if (bytes.size() + count > 16384) throw new IOException("Assessment response too large");
+                bytes.write(buffer, 0, count);
+            }
+            result = new JSONObject(bytes.toString("UTF-8"));
+        }
+        if (!sharedEnabled()) {
+            return new Outcome(true, result.optString("verificationStatus", "REVIEW_REQUIRED"),
+                result.optString("aiSummary", "Local model returned an assessment without a summary."));
+        }
+        String label = result.optString("label");
+        if (!"OWNER_ONLY".equals(result.optString("visibility")) || !"COMPLETE".equals(result.optString("status"))
+                || !label.matches("FLOODED_ROAD|WET_OR_PUDDLE|DRY_ROAD|UNRELATED|UNCERTAIN")) {
+            throw new IOException("Invalid private assessment");
+        }
+        return new Outcome(true, "COMPLETE", "Private AI assessment: " + label.replace('_', ' ')
+            + ". This does not establish road safety.");
     }
 }

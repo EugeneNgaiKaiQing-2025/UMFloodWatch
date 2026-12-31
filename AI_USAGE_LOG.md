@@ -3200,3 +3200,16 @@ Verified Auth and Firestore restoration after a controlled restart, all four log
 ## 2026-12-29 · Phase 12 team release
 
 Requested a private GitHub merge and DEV demo release. AI assistance prepared the Windows launcher and instructions, replaced local user paths in documentation, and reviewed the release inputs. JDK 21 built both Debug variants. JVM tests passed 53/53 per variant, backend tests 14/14, and lint reported 0 errors and 11 warnings per variant. DEV APK signature verified. A fresh installation on a teammate's PC remains untested.
+
+## Shared Demo release packaging
+
+**Prompts**
+```text
+那你帮我把能重建这个最终 Demo APK 的源码、Cloudflare Worker、人工审核工具和测试说明整理好 push 到我们的 GitHub，再把同一个 APK 放到 Release 给组员下载。不要上传 token、密钥或测试账号资料，还是不开 billing、不启用自动发布。
+之前的屎没有必要的也可以清理掉
+保持 Public，发布给组员下载
+```
+
+**Assistance** Codex prepared a shared-demo release from the accepted staging source, reviewed the release package for credentials and private data, made the existing reviewer portable, and consolidated the build and testing instructions. The original, previously accepted APK is the distribution artifact.
+
+**Verification** Built both Android debug flavors, passed 53 JVM tests in each flavor, verified the original APK signature and hash, passed 24 Worker tests, ran a Wrangler dry-run, and verified the bundled reviewer against an isolated Firestore emulator. A fresh build had a different APK hash, while executable disassembly and resources matched in the comparison described in the release testing notes. No Firebase or Cloudflare deployments or billing changes were part of packaging.

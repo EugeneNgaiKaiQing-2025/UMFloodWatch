@@ -1,3 +1,5 @@
+> Recording the shared Demo? See [the APK download and rebuild guide](docs/SHARED_DEMO.md).
+
 # UM FloodWatch
 
 UM FloodWatch is a Java/XML Android application for campus flood awareness at Universiti Malaya, aligned with SDG 13.1. It uses one Android app module, Material Design 3, View Binding, Firebase Authentication, Cloud Firestore, MapLibre Native and OpenFreeMap.

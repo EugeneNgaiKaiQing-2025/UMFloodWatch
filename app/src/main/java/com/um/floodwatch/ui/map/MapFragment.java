@@ -64,6 +64,9 @@ public final class MapFragment extends Fragment {
     // Midpoint of the reviewed PJ and KL Gate longitudes for the overview camera.
     private static final double CAMPUS_LONGITUDE = (101.6510941 + 101.6630241) / 2;
     private static final double OVERVIEW_ZOOM = 13.35;
+    private static final String CAMPUS_ONLY_STYLE =
+        "{\"version\":8,\"sources\":{},\"layers\":[{\"id\":\"campus-background\","
+        + "\"type\":\"background\",\"paint\":{\"background-color\":\"%s\"}}]}";
     private static final String STYLE_LIBERTY = "https://tiles.openfreemap.org/styles/liberty";
     private static final String STYLE_DARK = "https://tiles.openfreemap.org/styles/dark";
     private static final String ZONE_SOURCE = "um-campus-zones";
@@ -80,6 +83,7 @@ public final class MapFragment extends Fragment {
     private CampusMapViewModel viewModel;
     private MapLibreMap map;
     private boolean styleReady;
+    private boolean campusStyleRequested;
     private boolean modeInitialized;
     private boolean legendExpanded = true;
     private String commuteMode = "WALKING";
@@ -120,15 +124,40 @@ public final class MapFragment extends Fragment {
             map = mapLibreMap;
             map.setCameraPosition(new CameraPosition.Builder()
                 .target(new LatLng(CAMPUS_LATITUDE, CAMPUS_LONGITUDE)).zoom(OVERVIEW_ZOOM).build());
-            map.setStyle(isNightMode() ? STYLE_DARK : STYLE_LIBERTY, style -> {
-                if (binding == null) return;
-                styleReady = true;
-                installSourcesAndLayers(style);
-                render(viewModel.state().getValue());
-            });
+            FragmentCampusMapBinding currentBinding = binding;
+            if (!hasValidatedNetwork()) {
+                loadCampusOnlyStyle(currentBinding);
+            } else {
+                Runnable useCampusStyle = () -> {
+                    if (binding == currentBinding && !styleReady && !campusStyleRequested) {
+                        loadCampusOnlyStyle(currentBinding);
+                    }
+                };
+                currentBinding.campusMap.addOnDidFailLoadingMapListener(error ->
+                    currentBinding.campusMap.post(useCampusStyle));
+                // Keep campus markers usable even if the remote basemap stalls.
+                currentBinding.campusMap.postDelayed(useCampusStyle, 1000);
+                map.setStyle(isNightMode() ? STYLE_DARK : STYLE_LIBERTY, style -> {
+                    if (!campusStyleRequested) activateStyle(currentBinding, style);
+                });
+            }
             map.addOnMapClickListener(this::onMapClicked);
         });
         viewModel.state().observe(getViewLifecycleOwner(), this::render);
+    }
+
+    private void loadCampusOnlyStyle(FragmentCampusMapBinding currentBinding) {
+        campusStyleRequested = true;
+        String background = isNightMode() ? "#202D3A" : "#E8EFF6";
+        map.setStyle(new Style.Builder().fromJson(String.format(Locale.ROOT, CAMPUS_ONLY_STYLE, background)),
+            style -> activateStyle(currentBinding, style));
+    }
+
+    private void activateStyle(FragmentCampusMapBinding currentBinding, Style style) {
+        if (binding != currentBinding) return;
+        styleReady = true;
+        installSourcesAndLayers(style);
+        render(viewModel.state().getValue());
     }
 
     private void setupControls() {
@@ -196,7 +225,7 @@ public final class MapFragment extends Fragment {
             hotspotRing.setFilter(Expression.eq(Expression.get("hotspot"), Expression.literal(true)));
             style.addLayer(hotspotRing);
         }
-        if (style.getLayer(ZONE_LABEL_LAYER) == null) {
+        if (!campusStyleRequested && style.getLayer(ZONE_LABEL_LAYER) == null) {
             style.addLayer(new SymbolLayer(ZONE_LABEL_LAYER, ZONE_SOURCE).withProperties(
                 PropertyFactory.textField(Expression.get("label")),
                 PropertyFactory.textSize(10f), PropertyFactory.textOffset(new Float[] {0f, 1.3f}),
@@ -210,7 +239,7 @@ public final class MapFragment extends Fragment {
                 PropertyFactory.circleRadius(12f), PropertyFactory.circleStrokeWidth(2.5f),
                 PropertyFactory.circleStrokeColor("#FFFFFF")));
         }
-        if (style.getLayer(REPORT_LABEL_LAYER) == null) {
+        if (!campusStyleRequested && style.getLayer(REPORT_LABEL_LAYER) == null) {
             style.addLayer(new SymbolLayer(REPORT_LABEL_LAYER, REPORT_SOURCE).withProperties(
                 PropertyFactory.textField(Expression.get("markerText")), PropertyFactory.textSize(11f),
                 PropertyFactory.textColor("#FFFFFF"), PropertyFactory.textHaloWidth(0f)));
@@ -699,6 +728,7 @@ public final class MapFragment extends Fragment {
             binding = null;
         }
         map = null; styleReady = false;
+        campusStyleRequested = false;
         super.onDestroyView();
     }
 }
