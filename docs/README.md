@@ -1,6 +1,17 @@
-# 开发分工
-- A 负责共享初始化、auth、profile、map、report。B 负责 advisory、alerts 和后端处理。
-- model 存共享数据类型，repository 处理数据读写，viewmodel 提供页面状态，ui 放界面，service 放平台服务，utils 仅存通用辅助函数。空目录仅作占位。
-- 合并前共同核对字段、权限和导航参数。拟用 reportId、zoneId 传递记录标识。报告处理状态和事件是否解除需要分开记录。
-- 性能目标为 100 名并发活跃用户下地图及预警 3 秒内加载。离线时保留最近风险状态、时间和紧急联系方式。两项尚未测试。
-- 原始资料保留在团队私有文件夹，未包含在工程包中。
+# Documentation
+
+## Shared Android Demo
+
+- [Installation, recording and source rebuild](SHARED_DEMO.md)
+- [Functional and non-functional requirements](REQUIREMENTS_TRACEABILITY.md)
+- [Verified results and test boundaries](SHARED_DEMO_TESTING.md)
+- [Known limitations](KNOWN_LIMITATIONS.md)
+- [Cloudflare Worker setup](../tools/shared-demo-worker/README.md)
+- [Manual reviewer workflow](../tools/shared-demo-review/README.md)
+
+## Development reference and history
+
+- [Local Windows DEV startup](../START-HERE.md), [DEV demonstration guide](DEMO_GUIDE.md), [setup](SETUP_GUIDE.md) and [local tests](TESTING.md)
+- [Project context](PROJECT_CONTEXT.md), [project progress](PROGRESS.md) and [AI usage log](../AI_USAGE_LOG.md)
+- [Database schema](DATABASE_SCHEMA.md), [integration contract](INTEGRATION_CONTRACT.md) and [architecture review](ARCHITECTURE_REVIEW.md)
+- Earlier [implementation audit](CURRENT_IMPLEMENTATION_AUDIT.md), [final audit](FINAL_AUDIT.md), [phase QA](FINAL_QA.md) and [Firebase audit](FIREBASE_AUDIT.md)

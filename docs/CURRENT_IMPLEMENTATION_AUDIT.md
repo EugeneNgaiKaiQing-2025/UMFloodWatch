@@ -1,5 +1,7 @@
 # Current implementation audit
 
+> Historical implementation snapshot from before the shared cloud Demo. See [current release verification](SHARED_DEMO_TESTING.md).
+
 Audit date 28 December 2026. Status is based on repository source, XML layouts, emulator tests, and recorded UI smoke evidence. Production readiness is assessed separately from local implementation.
 
 ## FR1.1 — Authentication — PARTIALLY IMPLEMENTED

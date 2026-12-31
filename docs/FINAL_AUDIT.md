@@ -1,5 +1,7 @@
 # UM FloodWatch Final QA and Implementation Audit
 
+> Historical audit from before the shared cloud Demo. See the [current requirements matrix](REQUIREMENTS_TRACEABILITY.md) and [verification](SHARED_DEMO_TESTING.md).
+
 Updated 29 December 2026.
 
 ## Scope and evidence

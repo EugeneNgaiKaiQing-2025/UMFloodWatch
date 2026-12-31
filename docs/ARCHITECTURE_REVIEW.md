@@ -1,5 +1,7 @@
 # Architecture review
 
+> Historical architecture review. See the [shared Demo integration summary](INTEGRATION_CONTRACT.md#shared-demo-v100) for current cloud components.
+
 Audit date 28 December 2026. This describes code present in the repository and its observed data paths. Proposed or missing services are identified separately.
 
 ## Package and navigation

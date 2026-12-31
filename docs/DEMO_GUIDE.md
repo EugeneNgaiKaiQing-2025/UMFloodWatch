@@ -1,5 +1,7 @@
 # Local demonstration guide
 
+> Local DEV and Emulator workflow. The [shared Android Demo guide](SHARED_DEMO.md) covers this release.
+
 Updated 28 December 2026. Plan for a 10–15 minute local Android Emulator demonstration. Use synthetic/test records and avoid creating real incident reports during a class or stakeholder walkthrough.
 
 ## Preparation

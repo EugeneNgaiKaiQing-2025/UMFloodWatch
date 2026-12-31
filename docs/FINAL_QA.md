@@ -1,5 +1,7 @@
 # Phase 6–10 final QA
 
+> Historical phase QA. Current release tests are in [Shared Demo verification](SHARED_DEMO_TESTING.md).
+
 Updated 28 December 2026.
 
 ## Latest build-variant verification

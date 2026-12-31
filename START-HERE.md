@@ -1,6 +1,8 @@
 # UM FloodWatch DEV • Windows demo
 
-Download **UMFloodWatch-DEV-Windows.zip** from the private GitHub Release. It includes the signed debug APK, local service launchers and demo data generator. The separate APK is for teammates who already have the local services running. GitHub's source archives omit the APK.
+> Historical Windows DEV guide for [v1.0.0-demo](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.0.0-demo). Start with the [current Android Demo](docs/SHARED_DEMO.md) for recording and installation.
+
+Download **UMFloodWatch-DEV-Windows.zip** from the archived GitHub Release. It includes the signed debug APK, local service launchers and demo data generator. The separate APK is for teammates who already have the local services running. GitHub's source archives omit the APK.
 
 ## First run
 

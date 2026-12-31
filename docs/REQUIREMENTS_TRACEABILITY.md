@@ -1,25 +1,23 @@
 # Requirements traceability
 
-Updated 28 December 2026. Status reflects source code and local evidence available in this repository.
+Evidence for the shared Android Demo in release [v1.0.0-shared-demo](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.0.0-shared-demo). **Verified in Demo** means the listed scenario passed on the shared APK. **Partial** means implementation or test evidence covers part of the stated requirement. See [test conditions and results](SHARED_DEMO_TESTING.md) for the distinction between live, emulator and unverified scenarios.
 
-| ID | Status | Evidence and remaining boundary |
+| ID | Status | Evidence and remaining work |
 | --- | --- | --- |
-| FR1.1 Authentication | PARTIAL | Auth Emulator integration covers registration, email verification simulation, login, reset and session behavior. Real email-link delivery, expired-link recovery and the production project flow are not verified in this pass. |
-| FR1.2 Commute mode | PARTIAL | Saved commute preference is available in Profile and used by route-candidate filtering. Persistence tests exist. End-to-end route correctness is incomplete because the app has no road graph. |
-| FR1.3 Campus zone subscriptions | PARTIAL | The owner profile stores bounded zone IDs and Emulator tests cover subscription permissions. No production subscriptions or remote subscribed-zone delivery were tested. |
-| FR2.1 Interactive flood map | PARTIAL | MapLibre, 18 campus references, 3 landmarks, current location and marker/list detail were exercised. Coordinates are approximate references, zone data is not in production and field verification remains pending. |
-| FR2.2 Travel mode filtering | PARTIAL | Walking/Driving/Motorcycling selectors and selection persistence were exercised. Status-based candidates are filtered, but no route geometry or real-time route validation exists. |
-| FR2.3 Historical hotspots and active hazards | PARTIAL | Published active reports and historical-hotspot visual treatment have separate code paths. No verified incident history or production active-hazard dataset is available, so end-to-end coverage remains incomplete. |
-| FR3.1 Incident submission | Partial | Owner-private report submission and local JPEG preparation pass. In Emulator builds, an explicit owner action uploads to the loopback adapter for a private sanitized development copy. No production shared storage exists. |
-| FR3.2 Community verification | PARTIAL | Create-only CONFIRM/CLEARED votes and duplicate-vote denial pass. The Emulator adapter recomputes public totals. Production aggregation and human adjudication remain unavailable. |
-| FR3.3 Report feed | PARTIAL | Public/My report tabs and Emulator queries exist. A local token-protected moderator can create a minimized projection and alert. No production publisher, operational content, or full sorting/pagination/refresh validation exists. |
-| FR4.1 AI image assessment | PARTIAL | The pinned open-source classifier runs through an Emulator-only adapter and passed a synthetic JPEG workflow. Accuracy across dry, wet, flooded and unrelated images, UM validation and production hosting remain unverified. |
-| FR4.2 Smart advisory | PARTIAL | Deterministic report/zone summaries and uncertainty messaging are implemented. No generative LLM is connected, and broader location-query coverage is not verified. |
-| FR4.3 Weather-based risk advisory | PARTIAL | Open-Meteo current/hourly data is displayed with attribution and a transparent heuristic. Weather is not a flood prediction or verified road condition. |
-| FR5.1 Subscribed-zone notifications | PARTIAL | Active alert feed, expiry filtering and foreground local notifications exist. No FCM sender, background delivery or subscription-to-notification end-to-end test exists. |
-| FR5.2 Alternative gates or routes | PARTIAL | Gate candidates rank by fresh status and published report counts. There is no road geometry, ETA or guarantee of safety. |
-| FR5.3 Emergency contacts | PARTIAL | Click-to-dial contact cards and official UM/Malaysia source links exist. Operational UM confirmation before release remains pending. |
-| NFR01 Performance | PARTIAL | 100 concurrent Emulator REST reads to each of two endpoints completed with zero errors. Latest p50/p95 was 1295/1302 ms for campus zones and 1162/1165 ms for alerts. Rules, Android networking and production contention were not measured, and the stated three-second target was not verified for the UI. |
-| NFR02 Offline access | PARTIAL | Offline indicator, bundled zone list and contact cards were exercised. Last-known report/alert cache, first-launch offline and full cross-module recovery are not proven. |
-
-Pass locally means the stated local code path and test evidence passed. It does not mean production deployment, institutional approval or end-to-end operational validation.
+| FR1.1 Authentication | Partial | Verified UM and Visitor sessions were used on the shared backend. The UM account signed in on mobile data and in the Android emulator. The full arrival-and-click flow for a new verification email and shared-backend password reset remain unverified. |
+| FR1.2 Commute mode | Partial | The saved commute preference and travel-mode controls passed earlier local checks. End-to-end route correctness has no road-graph verification. |
+| FR1.3 Campus zone subscriptions | Partial | Profile stores bounded zone IDs and local tests cover subscription permissions. Live subscription-to-notification delivery remains unverified. |
+| FR2.1 Interactive flood map | Partial | Map loaded on the shared APK and saved campus references were available offline. Earlier local checks covered GPS and marker details. Campus coordinates are approximate and field verification remains pending. |
+| FR2.2 Travel mode filtering | Partial | Walking, Driving and Motorcycling selectors and persistence passed earlier local checks. Real-time route validation remains unverified. |
+| FR2.3 Historical hotspots and active hazards | Partial | The shared APK showed KL Gate as a historical hotspot with Unknown current status. Live active-hazard coverage and the underlying incident history still require validation. |
+| FR3.1 Incident submission | Verified in Demo | A designated verified UM account submitted a private synthetic photo from Android on mobile data. The same owner opened the report and result in the computer emulator. This evidence covers the designated test account and synthetic scenario. |
+| FR3.2 Community verification | Partial | Local tests covered CONFIRM and CLEARED votes and duplicate prevention. Live vote aggregation and human adjudication remain unverified. |
+| FR3.3 Report feed | Verified in Demo | Visitor could not see the private submission. An authorized reviewer published an expired, labelled KK1 simulation. Visitor saw its summary in Public. A genuine incident and a second eligible UM non-owner direct access test remain unverified. |
+| FR4.1 AI image assessment | Verified in Demo | Cloudflare Workers AI returned Gemma 4 UNCERTAIN for a dark synthetic photo. The owner could read the same private result across networks. Real-world classifier accuracy and wider UM validation remain unverified. |
+| FR4.2 Smart advisory | Partial | The advisory summarizes available report and zone data. Broader location-query coverage and usefulness for UM users remain unverified. |
+| FR4.3 Weather-based risk advisory | Partial | Earlier tests exercised current and hourly Open-Meteo data and the rainfall heuristic. The heuristic does not establish actual road conditions. |
+| FR5.1 Subscribed-zone notifications | Partial | The shared APK displayed a labelled test alert. Active feed, expiry and foreground notifications are supported. Background push and live subscription-to-delivery remain unverified. |
+| FR5.2 Alternative gates or routes | Partial | Earlier local tests exercised gate candidates ranked by status and reports. Turn-by-turn navigation, ETA and route safety remain unverified. |
+| FR5.3 Emergency contacts | Verified in Demo | Emergency contact cards were visible offline in the shared APK. The previous click-to-dial checks covered opening the dialer. Live call completion and operational validation remain outside the Demo tests. |
+| NFR01 Performance | Partial | With short bursts of 100 concurrent Firestore queries, the warm Demo APK showed Map within 2.757 s and Alerts within 2.668 s on the retest. The first Alerts observation was 3.034 s with UI Automator. Loading within 3 s under 100 distinct simultaneous app users remains unverified. |
+| NFR02 Offline access and recovery | Verified in Demo | With no default network, a previously loaded test alert survived reopening Alerts. The server revision appeared within the 6.324 s observation window after reconnection. Saved locations and emergency contacts remained accessible. Cold offline launch and known non-Unknown hazard retention remain unverified. |

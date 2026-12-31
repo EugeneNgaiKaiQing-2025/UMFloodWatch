@@ -3213,3 +3213,12 @@ Requested a private GitHub merge and DEV demo release. AI assistance prepared th
 **Assistance** Codex prepared a shared-demo release from the accepted staging source, reviewed the release package for credentials and private data, made the existing reviewer portable, and consolidated the build and testing instructions. The original, previously accepted APK is the distribution artifact.
 
 **Verification** Built both Android debug flavors, passed 53 JVM tests in each flavor, verified the original APK signature and hash, passed 24 Worker tests, ran a Wrangler dry-run, and verified the bundled reviewer against an isolated Firestore emulator. A fresh build had a different APK hash, while executable disassembly and resources matched in the comparison described in the release testing notes. No Firebase or Cloudflare deployments or billing changes were part of packaging.
+
+## Shared Demo documentation refresh
+
+**Prompt**
+```text
+那你帮我把 GitHub 的 documentation 都更新到最新版，先修首页 README 的下载指示，再更新 FR／NFR 的实测状态，把旧 DEV 文档标清楚。改好后开 PR 合进 main，Release 的 APK 不用换。
+```
+
+**Assistance and verification** Codex updated the homepage install instructions, rebuilt the 15-FR and two-NFR evidence matrix from the existing test record, and labelled historical Windows DEV instructions and audits. The updated local links were checked. This documentation update did not create new runtime test evidence or replace the released APK.

@@ -1,5 +1,7 @@
 # Project progress
 
+> This file records development history. The [current release verification](SHARED_DEMO_TESTING.md) covers the shared APK.
+
 > The newest M01 checkpoint is appended at the end of this file. It supersedes earlier same-day M01 test counts and permission notes.
 
 ## Phase 6–10 completion checkpoint · 27 December 2026
