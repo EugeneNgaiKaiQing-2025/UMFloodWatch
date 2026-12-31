@@ -1,5 +1,7 @@
 # Local testing and verification
 
+> Historical local and Emulator test record. See [Shared Demo verification](SHARED_DEMO_TESTING.md) for the released APK.
+
 Updated 28 December 2026.
 
 ## Toolchain

@@ -1,5 +1,7 @@
 # Firebase read-only audit
 
+> Historical Firebase snapshot. See the [shared Demo guide](SHARED_DEMO.md) for the current services.
+
 Audit date 28 December 2026, local time. This review used the Firebase Console in read-only mode and local project configuration. No Firebase resource, rule, document, billing setting, or account was changed.
 
 ## Findings

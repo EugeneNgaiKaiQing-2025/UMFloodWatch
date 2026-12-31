@@ -1,5 +1,7 @@
 # Setup guide
 
+> Local development and Emulator setup. See the [shared Demo guide](SHARED_DEMO.md) to install or rebuild the current release.
+
 ## Android project
 
 1. Open `C:\AndroidProjects\UMFloodWatch` in Android Studio.

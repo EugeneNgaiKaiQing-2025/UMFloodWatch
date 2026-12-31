@@ -1,5 +1,7 @@
 # UM FloodWatch project context
 
+> Current release entry point is [Shared Demo](SHARED_DEMO.md). The development-phase notes below are historical.
+
 Updated 28 December 2026.
 
 ## Ownership

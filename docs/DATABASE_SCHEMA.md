@@ -1,5 +1,7 @@
 # Database schema and access contract
 
+> The development schema below includes local DEV collections. See the [shared Demo integration summary](INTEGRATION_CONTRACT.md#shared-demo-v100) for the currently used storage and publication paths.
+
 Updated 28 December 2026. Firestore uses Timestamp for time and GeoPoint for coordinates. Field names match `app/src/main/java/com/um/floodwatch/model` and the tested rules.
 
 ## Collections

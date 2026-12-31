@@ -1,5 +1,7 @@
 # Developer B onboarding
 
+> Historical Developer B onboarding. Start with the [current documentation index](README.md).
+
 ## Scope and readiness
 
 Developer B owns M04 AI/advisory and M05 alerts/navigation. Begin with student-authored design and synthetic fixtures. The shared schema is a reviewed collection design; field details and navigation still need A/B agreement. The eight shared Java models and tested rules are available on main. The reviewed Firestore rules are deployed to umfloodwatch-5b713. Phase 4 M01 changes are on feature/modules-1-2-3 and are not merged into main.

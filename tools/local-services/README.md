@@ -1,5 +1,7 @@
 # Local trusted services
 
+> Local DEV services. The [current shared Android Demo](../../docs/SHARED_DEMO.md) connects to Firebase and Cloudflare.
+
 These services are for controlled development against Firebase Authentication and Cloud Firestore Emulators. `server.cjs` requires the exact local Auth endpoint `127.0.0.1:9099`, the exact local Firestore endpoint `127.0.0.1:8080`, an HTTP loopback model URL, and binds to `127.0.0.1`. It refuses remote endpoints. Do not expose the port to a LAN or deploy this server.
 
 ## Runtime
