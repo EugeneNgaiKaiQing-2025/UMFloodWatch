@@ -6,6 +6,14 @@ The shared APK uses Firebase Authentication and Firestore for identity, reports,
 
 Verified UM and Visitor accounts upload photos for their own formal reports. An explicitly granted Visitor can also submit up to two DEMO reports. The appointed UM Reviewer uses the app to approve or reject with a private audit record. Approval writes a minimized summary for Public. A DEMO approval creates an expired TEST ONLY summary without a map marker or alert. The `QA-113 ` private acceptance prefix permits rejection only. The original photo and AI assessment remain private. Automated publication is disabled. [Worker guide](../tools/shared-demo-worker/README.md) · [Reviewer workflow](REVIEWER_APP_HANDOFF.md) · [Production rules](firebase/production.rules) · [Verification results](SHARED_DEMO_TESTING.md)
 
+## Public report lifecycle in v1.1.4
+
+The 1.1.4 app uses one submission form. Verified UM and Visitor accounts submit into the same review queue. Reviewers publish checked reports manually. Previously marked synthetic fixtures retain their existing classification. The QA prefix remains eligible for private rejection.
+
+The Public feed and public Map layer show active reports for 72 hours from publication. The app calculates the deadline from the server's `publishedAt` timestamp and refreshes as deadlines pass. Firestore denies further voting at the deadline, and the manual tally applies the same window. Archived records remain available for review. The public query uses the composite index in [production indexes](firebase/production.indexes.json).
+
+An appointed Reviewer can choose **Manage published reports → Withdraw from Public** and enter a reason. The transaction withdraws the public projection, deactivates its linked report alert when present and creates a private `report_withdrawals` audit record. The original submission and earlier review decision remain available as history.
+
 ## Historical local DEV contract
 
 The remaining sections describe the earlier Emulator-based implementation.

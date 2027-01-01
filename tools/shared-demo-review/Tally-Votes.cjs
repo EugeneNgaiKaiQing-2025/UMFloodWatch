@@ -17,8 +17,9 @@ async function tally(client, lookupAccounts, base, id, confirm) {
     const { body: snapshots } = await client.post(`${base}:batchGet`, { documents, transaction }, privacy);
     const [report, projection] = documents.map(name => snapshots.find(row => row.found?.name === name)?.found);
     const owner = readString(report, 'userId');
-    const age = Date.now() - Date.parse(report?.fields?.createdAt?.timestampValue);
-    if (!owner || !projection?.updateTime || !Number.isFinite(age) || age < 0 || age >= 86400000
+    const age = Date.now() - Date.parse(projection?.fields?.publishedAt?.timestampValue
+      ?? projection?.fields?.createdAt?.timestampValue ?? report?.fields?.createdAt?.timestampValue);
+    if (!owner || !projection?.updateTime || !Number.isFinite(age) || age < 0 || age >= 72 * 60 * 60 * 1000
         || readString(report, 'status') !== 'ACTIVE' || readString(projection, 'status') !== 'ACTIVE'
         || readString(projection, 'publicationStatus') !== 'PUBLISHED'
         || readString(projection, 'publicationMode') !== 'MANUAL_REVIEW'

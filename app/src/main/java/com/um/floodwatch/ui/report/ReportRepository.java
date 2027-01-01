@@ -2,8 +2,6 @@ package com.um.floodwatch.ui.report;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.TaskCompletionSource;
-import com.google.android.gms.tasks.Tasks;
-import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.EventListener;
@@ -20,8 +18,7 @@ public final class ReportRepository {
     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
 
     public ListenerRegistration listenPublic(EventListener<QuerySnapshot> listener) {
-        return db.collection("public_reports").whereEqualTo("publicationStatus", "PUBLISHED")
-            .limit(100).addSnapshotListener(listener);
+        return PublicReportVisibility.listen(db, listener);
     }
 
     public com.google.android.gms.tasks.Task<QuerySnapshot> findRecentMine(String uid) {
@@ -39,34 +36,15 @@ public final class ReportRepository {
 
     public String newReportId() { return db.collection("flood_reports").document().getId(); }
 
-    public Task<Boolean> hasVisitorDemoGrant(String uid) {
-        return db.collection("visitor_demo_uploaders").document(uid).get(Source.SERVER)
-            .onSuccessTask(grant -> {
-                Timestamp expires = grant.getTimestamp("expiresAt");
-                return Tasks.forResult(expires != null && expires.toDate().getTime() > System.currentTimeMillis());
-            });
-    }
-
-    public Task<String> nextVisitorDemoSlot(String uid) {
-        String prefix = "vd-" + uid + "-";
-        Task<DocumentSnapshot> first = db.collection("flood_reports").document(prefix + "1").get(Source.SERVER);
-        Task<DocumentSnapshot> second = db.collection("flood_reports").document(prefix + "2").get(Source.SERVER);
-        return Tasks.whenAll(first, second).onSuccessTask(unused -> {
-            if (!first.getResult().exists()) return Tasks.forResult(first.getResult().getId());
-            return Tasks.forResult(second.getResult().exists() ? null : second.getResult().getId());
-        });
-    }
-
     public Task<String> submit(String reportId, String uid, String zoneId, String incidentType, String description,
                                com.google.firebase.firestore.GeoPoint location, String photoPath,
-                               String severity, Long waterLevelCm, boolean demo) {
+                               String severity, Long waterLevelCm) {
         DocumentReference report = db.collection("flood_reports").document(reportId);
         Map<String, Object> fields = new HashMap<>();
         fields.put("userId", uid);
         fields.put("zoneId", zoneId);
         fields.put("incidentType", incidentType);
         fields.put("description", description.trim());
-        if (demo) fields.put("isSyntheticDemo", true);
         fields.put("location", location);
         fields.put("photoPath", photoPath);
         fields.put("reportedSeverity", severity);

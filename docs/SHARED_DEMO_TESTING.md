@@ -18,6 +18,28 @@ Both Android Debug variants built successfully and each passed 54 JVM tests. The
 
 The 28 Worker tests, Wrangler dry run and Firestore emulator Reviewer policy test passed. The checked-in Firestore rules matched the active rules.
 
+### Local Android community vote check
+
+The 1.1.3 development build connected to isolated Firebase emulators. Two verified test members tapped **Confirm** and **Cleared** on a labeled local fixture. Each action wrote the corresponding vote. After explicit confirmation in the manual tally, the Public card displayed one confirmation and one cleared vote. An expired DEMO card hid both actions. The live Public feed was outside this check.
+
+## v1.1.4 public lifecycle acceptance in isolated emulators
+
+The Android emulator repeated both vote actions and displayed the 1–1 tally. The Public feed hid a fixture published 73 hours earlier. Firestore emulator tests confirmed that the Reviewer withdrawal hid the public record, disabled the linked alert and preserved a private audit and the source report. The deployed Public index reached READY. The candidate opened the live Public feed and displayed its empty state, consistent with the live query returning zero active reports. No live report was withdrawn for this test.
+
+The signed 1.1.4 APK passed the UI test with a separate instrumentation APK and isolated Firebase Auth and Firestore emulators.
+
+| Check | Result |
+| --- | --- |
+| Reviewer withdrawal | The Reviewer withdrew a synthetic report through **Manage published reports**. The linked test alert was disabled, and the private withdrawal reason and original report were preserved. |
+| 72-hour cutoff | A second synthetic report was visible in Public before its deadline and disappeared while the screen stayed open. Visibility changed without a Firestore write. |
+| Release asset | The APK download matched the signed APK used in the test by SHA-256. |
+
+### v1.1.4 source rebuild
+
+Both Android Debug variants and both JVM test suites passed. All 1,176 ZIP entries matched the released APK, including their compressed payloads. The ZIP entry order differed, so the rebuilt and distributed APKs have different whole-file hashes. The release download is the exact file used for acceptance.
+
+The 28 Worker tests and Wrangler dry run passed. The production rules matched the checked-in rules, and the Public composite index was ready.
+
 ## v1.1.2 online acceptance
 
 The team used Wi-Fi for submission and in-app review. Both DEMO files were uploaded and the Reviewer manually approved one and rejected the other. The mobile-data workflow was not tested with v1.1.2.

@@ -3308,3 +3308,37 @@ Requested a private GitHub merge and DEV demo release. AI assistance prepared th
 **Prompt** 那你帮我把能重建 1.1.3 APK 的源码、Worker 和 Firestore 规则同步到 GitHub，更新 README 和验收记录，写清楚 Visitor 上报、私有照片和 Reviewer 移动数据拒绝都已通过。开 PR 合进 main，Release 保留同一个 APK，不上传密钥或测试账号资料，不开 billing、不自动发布。
 
 **Assistance and verification** Updated the release documentation and prepared the Android, Worker and Firestore sources for main. Reran both Android Debug builds and 54 JVM tests per flavor. The rebuilt APK matched 1,175 of 1,176 ZIP entries and the remaining DEX disassembly matched after excluding input filenames. The 28 Worker tests, Wrangler dry run and isolated Reviewer policy test passed. The tracked Firestore rules matched production and live Worker health reported automatic publication disabled. The original published APK remains the installable artifact.
+
+## v1.1.3 exact APK reproduction
+
+**Prompt** 那你帮我查一下为什么重建的 APK 只有一个 DEX 不一样，能不能让 main 重建出来的文件跟 Release 的 1.1.3 SHA-256 完全一致？Release 继续用原来的 APK，不开 billing，也不要自动发布。
+
+**Verification** Compared DEX string tables and found that only the compiler checksum table differed, affecting 28 synthetic lambda classes from ReportsFragment. A forced clean rebuild in a fresh Gradle process repeated the previous clean-build hash. In a separate worktree, built the 1.1.2 source merge at e1e95ad, then checked out the 1.1.3 source merge at 439c812 and repeated the same Gradle invocation without clearing the build outputs. Used the local Firebase client configuration, original signing configuration, JBR 21 and the documented Worker URL. The incremental build reproduced the original DEX and the entire release APK byte for byte. Verified the public asset digest. No commit, push, release edit or backend change was made.
+
+## FR3.2 vote and tally verification
+
+**Prompt** 现在我们还差什么没有验证 … 这个可以验证一下吗，我好像找不到哪里可以vote
+
+**Verification** Inspected v1.1.3 vote button conditions. The live database had two published expired DEMOs and no active public report. An isolated emulator running the production Firestore rules accepted one CONFIRM and one CLEARED from two verified UM fixtures, and denied duplicate, Visitor, expired-report and unpublished-report votes. The existing manual tally tool, using simulated Firebase Auth account lookups, updated the public projection to 1/1 and CONFLICTING_EVIDENCE. No live report or vote was written, and the device end-to-end voting scenario remains pending.
+
+## Android client vote verification and public report lifecycle
+
+**Prompts** 那现在没有真实事件，可以用合成 DEMO 带我测一下手机上的 Confirm、Cleared 和人工计票吗？不要把测试记录当真实事件发布，尽量用同一个 1.1.3 APK，不开 billing、不自动发布，测完再更新验收记录。
+
+继续，能不能不要分成什么demo和真实事件，全部统一当真实事件post在public不可以吗，然后admin可以手动删掉那些report，然后那些report3天后自动expired了消失
+
+**Assistance and verification** Ran Confirm and Cleared in the Android emulator with the 1.1.3 Development flavor and two isolated Firebase Auth accounts. Explicitly confirmed the tally and checked the 1–1 result on the Public card. Implemented a single submission form and a Reviewer withdrawal action for 1.1.4. The public lifetime is 72 hours from publication. The Android Public feed and public Map layer hide expired reports while the Firestore vote rule and manual tally enforce the same cutoff. The Firestore emulator verified that an ordinary account cannot withdraw, the atomic Reviewer withdrawal requires its audit, a linked alert is disabled, and old or withdrawn reports cannot accept votes. Both Debug builds and JVM test suites passed. The 1.1.4 Android emulator regression repeated Confirm, Cleared and explicit tally and hid a 73-hour-old projection. Synthetic fixtures were used only in isolated tests. With explicit authorization, added the required Public query index and deployed Firestore rules. No live test incident was created. No release edit or source push was made.
+
+## v1.1.4 exact APK lifecycle acceptance
+
+**Prompt** 那你带我用同一个 1.1.4 APK 验收 Reviewer 手动撤下和 72 小时自动过期吧。现在没有真实事件，可以用隔离的合成报告测试吗？验收通过后再更新记录和 GitHub Release，还是不开 billing、不自动发布。
+
+**Verification** Installed the original signed candidate on the Android emulator and used a separate instrumentation APK to select isolated Firebase emulators with a test-only app configuration. The Reviewer withdrew a synthetic report in the app. The local database retained the source and private reason and deactivated the linked alert. The second report crossed its deadline while Public was open and disappeared without a database change. The candidate hash matched before the run. The initial independent Android user had emulator connectivity and stability issues, so the completed run used the existing emulator with separate local Firebase state.
+
+**Release** Published the accepted APK as the sole asset of the v1.1.4 GitHub Release. The draft download and published asset digest matched the tested candidate. GitHub main remained at the previous source snapshot. Billing and automatic publication remained disabled.
+
+## v1.1.4 source sync
+
+**Prompt** 那你帮我把 1.1.4 的 Android 源码、Worker、Firestore 规则和索引同步到 GitHub，更新 README、重建说明和验收记录，注明 Reviewer 撤下和 72 小时过期是在隔离环境通过的。开 PR 合进 main，Release 保留同一个 APK，不上传密钥或测试账号资料，不开 billing、不自动发布。
+
+**Verification** Reran both Android Debug builds and both JVM test suites. All 1,176 APK ZIP entries and their compressed payloads matched the original artifact, with different entry ordering and whole-file hash. The Worker passed 28 tests and a Wrangler dry run. The checked-in Firestore rules matched the live rules, the required index was READY and automatic publication was disabled. The published asset digest remained unchanged.

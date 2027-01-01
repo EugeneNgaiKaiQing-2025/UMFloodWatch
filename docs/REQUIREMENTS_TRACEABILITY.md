@@ -1,6 +1,6 @@
 # Requirements traceability
 
-**Verified in Demo** means the listed scenario passed on a shared APK. **Partial** means implementation or test evidence covers part of the stated requirement. The v1.1.3 acceptance covered the Visitor formal submission path and Reviewer rejection over mobile data. The v1.1.2 DEMO approval and rejection used Wi-Fi. [Current release](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.1.3) · [Test conditions and results](SHARED_DEMO_TESTING.md)
+**Verified in Demo** means the listed scenario passed on a shared APK. **Partial** means implementation or test evidence covers part of the stated requirement. The v1.1.4 withdrawal and 72-hour cutoff passed in isolated emulators. The v1.1.3 acceptance covered the Visitor formal submission path and Reviewer rejection over mobile data. [Current release](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.1.4) · [Test conditions and results](SHARED_DEMO_TESTING.md)
 
 | ID | Status | Evidence and remaining work |
 | --- | --- | --- |

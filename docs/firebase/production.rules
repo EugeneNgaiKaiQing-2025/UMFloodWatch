@@ -138,7 +138,30 @@ service cloud.firestore {
       return exists(privatePath) && exists(publicPath)
         && get(privatePath).data.status == 'ACTIVE'
         && get(publicPath).data.status == 'ACTIVE'
-        && get(publicPath).data.publicationStatus == 'PUBLISHED';
+        && get(publicPath).data.publicationStatus == 'PUBLISHED'
+        && !demoReport(get(publicPath).data)
+        && get(publicPath).data.get('publishedAt', get(publicPath).data.createdAt)
+          > request.time - duration.value(72, 'h');
+    }
+
+    function withdrawalValid(reportId, audit) {
+      let projection = /databases/$(database)/documents/public_reports/$(reportId);
+      let fields = ['reportId', 'reviewerUid', 'reason', 'withdrawnAt'];
+      return reviewer() && audit.keys().hasAll(fields) && audit.keys().hasOnly(fields)
+        && audit.reportId == reportId && audit.reviewerUid == request.auth.uid
+        && audit.reason is string && audit.reason.size() >= 20 && audit.reason.size() <= 500
+        && audit.withdrawnAt == request.time && get(projection).data.publicationStatus == 'PUBLISHED'
+        && getAfter(projection).data.publicationStatus == 'WITHDRAWN';
+    }
+
+    function projectionWithdrawalValid(reportId) {
+      let audit = /databases/$(database)/documents/report_withdrawals/$(reportId);
+      let alert = /databases/$(database)/documents/alerts/$('report_' + reportId);
+      return reviewer() && resource.data.publicationStatus == 'PUBLISHED'
+        && request.resource.data.publicationStatus == 'WITHDRAWN'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['publicationStatus'])
+        && !exists(audit) && getAfter(audit).data.reviewerUid == request.auth.uid
+        && (!exists(alert) || getAfter(alert).data.isActive == false);
     }
 
     match /users/{uid} {
@@ -179,6 +202,7 @@ service cloud.firestore {
       allow get: if signedIn() && resource.data.publicationStatus == 'PUBLISHED';
       allow list: if signedIn() && boundedQuery() && resource.data.publicationStatus == 'PUBLISHED';
       allow create: if projectionValid(reportId, request.resource.data);
+      allow update: if projectionWithdrawalValid(reportId);
     }
 
     match /reviewer_roles/{uid} {
@@ -194,8 +218,19 @@ service cloud.firestore {
       allow create: if decisionValid(reportId, request.resource.data);
     }
 
+    match /report_withdrawals/{reportId} {
+      allow get: if reviewer();
+      allow create: if withdrawalValid(reportId, request.resource.data);
+    }
+
     match /alerts/{alertId} {
-      allow get, list: if signedIn() && resource.data.isActive == true;
+      allow get: if reviewer() || (signedIn() && resource.data.isActive == true);
+      allow list: if signedIn() && resource.data.isActive == true;
+      allow update: if reviewer() && resource.data.reportId is string
+        && alertId == 'report_' + resource.data.reportId && resource.data.isActive == true
+        && request.resource.data.isActive == false
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive'])
+        && getAfter(/databases/$(database)/documents/public_reports/$(resource.data.reportId)).data.publicationStatus == 'WITHDRAWN';
     }
 
     match /emergency_contacts/{contactId} {

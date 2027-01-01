@@ -78,9 +78,6 @@
         <com.google.android.material.button.MaterialButton android:id="@+id/remove_photo"
             style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:text="@string/report_remove_photo" android:visibility="gone" />
-        <com.google.android.material.checkbox.MaterialCheckBox
-            android:id="@+id/demo_report" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:text="@string/report_demo_option" android:visibility="gone" />
         <ProgressBar android:id="@+id/submission_progress" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:visibility="gone" />
         <TextView android:id="@+id/submission_message" android:layout_width="match_parent"
