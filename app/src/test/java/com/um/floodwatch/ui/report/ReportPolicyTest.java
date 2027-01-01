@@ -4,14 +4,19 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class ReportPolicyTest {
-    @Test public void onlyVerifiedPasswordAccountsCanSubmit() {
-        assertTrue(ReportPolicy.canSubmit(true, false, true, "student@siswa.um.edu.my"));
-        assertFalse(ReportPolicy.canSubmit(false, false, true, "student@siswa.um.edu.my"));
-        assertFalse(ReportPolicy.canSubmit(true, true, true, "student@siswa.um.edu.my"));
-        assertFalse(ReportPolicy.canSubmit(true, false, false, "student@siswa.um.edu.my"));
-        assertTrue(ReportPolicy.canSubmit(true, false, true, "staff@um.edu.my"));
-        assertFalse(ReportPolicy.canSubmit(true, false, true, "visitor@gmail.com"));
-        assertFalse(ReportPolicy.canSubmit(true, false, true, "student@siswa.um.edu.my.example.com"));
+    @Test public void verifiedSignedInAccountsCanSubmit() {
+        assertTrue(ReportPolicy.canSubmit(true, false, true));
+        assertFalse(ReportPolicy.canSubmit(false, false, true));
+        assertFalse(ReportPolicy.canSubmit(true, true, true));
+        assertFalse(ReportPolicy.canSubmit(true, false, false));
+    }
+
+    @Test public void verifiedUmAccountsCanVote() {
+        assertTrue(ReportPolicy.canVote(true, false, true, "student@siswa.um.edu.my"));
+        assertTrue(ReportPolicy.canVote(true, false, true, "staff@um.edu.my"));
+        assertFalse(ReportPolicy.canVote(true, false, true, "visitor@example.com"));
+        assertFalse(ReportPolicy.canVote(true, false, true, "student@siswa.um.edu.my.example.com"));
+        assertFalse(ReportPolicy.canVote(true, false, false, "student@siswa.um.edu.my"));
     }
 
     @Test public void validatesEnumsDescriptionPhotoAndRelevantWaterLevel() {

@@ -40,8 +40,11 @@ export function createWorker({ verifyToken = verifyFirebaseIdToken, requestFires
         try {
           const identity = await authenticateOwner(request, env, verifyToken,
             Boolean(reportAccess) && env.ENABLE_STAGING_UPLOADS === 'true');
-          if (!identity.isUm) await requireVisitorDemoSlot(reportAccess[1], identity, requestFirestore);
-          if (reportAccess) await requireOwnedReport(reportAccess[1], identity, requestFirestore, !identity.isUm);
+          if (reportAccess) {
+            const reservedDemo = reportAccess[1].startsWith('vd-') && !identity.isUm;
+            if (reservedDemo) await requireVisitorDemoSlot(reportAccess[1], identity, requestFirestore);
+            await requireOwnedReport(reportAccess[1], identity, requestFirestore, reservedDemo);
+          }
           if (photoRoute && request.method === 'POST') {
             const assessment = await assessStagingUpload(request, env, identity, reportAccess[1], classify);
             return Response.json(assessment, { headers });

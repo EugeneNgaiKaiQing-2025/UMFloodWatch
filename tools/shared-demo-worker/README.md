@@ -1,6 +1,6 @@
 # Shared Demo Worker
 
-This is the private photo and Gemma 4 analysis Worker used by the shared Demo. Verified Firebase email/password accounts at `siswa.um.edu.my` or `um.edu.my` can upload and read photos for reports they own. A verified Visitor can use only their own two reserved DEMO report slots while their individual Firestore grant is active. The Worker writes sanitized JPEGs and assessment records to private KV with 24-hour retention. It exposes no publication operation.
+This is the private photo and Gemma 4 analysis Worker used by the shared Demo. Verified Firebase email/password accounts, including Visitors, can upload and read photos for formal reports they own. A verified Visitor can also use their two reserved DEMO report slots while their individual Firestore grant is active. The Worker writes sanitized JPEGs and assessment records to private KV with 24-hour retention. The appointed UM Reviewer handles publication through Firestore.
 
 Install Node.js 22 or later, then run from this folder:
 

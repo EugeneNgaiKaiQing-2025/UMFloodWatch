@@ -53,7 +53,7 @@ function setup(demo = false, visitorExpiry = null) {
           : new Response(null, { status: 404 });
       }
       return Response.json({ fields: {
-        userId: { stringValue: url.pathname.includes('/vd-visitor-') ? 'visitor'
+        userId: { stringValue: url.pathname.includes('/vd-visitor-') || url.pathname.endsWith('/visitor-case') ? 'visitor'
           : url.pathname.endsWith('/staff-case') ? 'staff' : 'one' }, status: { stringValue: 'ACTIVE' },
         createdAt: { timestampValue: new Date(Date.now() - 60000).toISOString() },
         description: { stringValue: demo ? 'TEST ONLY synthetic fixture' : 'Water across the road' },
@@ -116,9 +116,20 @@ test('temporary Visitor grant allows only two owned DEMO slots and never permits
   assert.equal((await sendPhoto(h, 'vd-visitor-1')).status, 200);
   assert.equal((await sendPhoto(h, 'vd-visitor-2')).status, 200);
   assert.equal((await sendPhoto(h, 'vd-visitor-3')).status, 403);
-  assert.equal((await sendPhoto(h, report)).status, 403);
+  assert.equal((await sendPhoto(h, report)).status, 404);
   assert.equal((await h.send('/v1/publication/vd-visitor-1', { uid: 'visitor', method: 'POST' })).status, 503);
   assert.equal((await h.send('/v1/reviewer/reports/vd-visitor-1/photo', { uid: 'visitor' })).status, 403);
+});
+
+test('verified Visitor can upload a private photo for their own formal report without a DEMO grant', async () => {
+  const h = setup();
+  const path = '/v1/reports/visitor-case';
+  assert.equal((await h.send(path + '/photo', { uid: 'visitor', method: 'POST', body: photo })).status, 200);
+  assert.equal((await h.send(path + '/photo', { uid: 'visitor' })).status, 200);
+  assert.equal((await h.send(path + '/assessment', { uid: 'visitor' })).status, 200);
+  assert.equal((await h.send(path + '/photo', { uid: 'two' })).status, 404);
+  assert.equal((await h.send('/v1/reviewer/reports/visitor-case/photo', { uid: 'reviewer' })).status, 200);
+  assert.equal((await h.send('/v1/reviewer/reports/visitor-case/photo', { uid: 'visitor' })).status, 403);
 });
 
 test('only an appointed reviewer can read the private photo of someone else’s pending report', async () => {

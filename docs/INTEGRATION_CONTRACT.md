@@ -1,10 +1,10 @@
 # Integration contract
 
-## Shared Demo v1.1.2
+## Shared Demo v1.1.3
 
 The shared APK uses Firebase Authentication and Firestore for identity, reports, subscriptions and public summaries. It sends photos over HTTPS to the Cloudflare Worker. The Worker checks the Firebase identity and report ownership, sanitizes photos, calls Gemma 4, and retains photos and results in private KV for 24 hours.
 
-Verified UM accounts upload photos for their own reports. An explicitly granted Visitor can submit up to two DEMO reports. The appointed Reviewer uses the app to approve or reject with a private audit record. Approval writes a minimized summary for Public. A DEMO approval creates an expired TEST ONLY summary without a map marker or alert. The original photo and AI assessment remain private. Automated publication stays disabled. See the [Worker guide](../tools/shared-demo-worker/README.md), [Reviewer workflow](REVIEWER_APP_HANDOFF.md), [production rules](firebase/production.rules), and [verification results](SHARED_DEMO_TESTING.md).
+Verified UM and Visitor accounts upload photos for their own formal reports. An explicitly granted Visitor can also submit up to two DEMO reports. The appointed UM Reviewer uses the app to approve or reject with a private audit record. Approval writes a minimized summary for Public. A DEMO approval creates an expired TEST ONLY summary without a map marker or alert. The `QA-113 ` private acceptance prefix permits rejection only. The original photo and AI assessment remain private. Automated publication is disabled. [Worker guide](../tools/shared-demo-worker/README.md) · [Reviewer workflow](REVIEWER_APP_HANDOFF.md) · [Production rules](firebase/production.rules) · [Verification results](SHARED_DEMO_TESTING.md)
 
 ## Historical local DEV contract
 

@@ -31,6 +31,10 @@ service cloud.firestore {
       return report.get('isSyntheticDemo', false) == true;
     }
 
+    function privateAcceptanceReport(report) {
+      return report.description is string && report.description.matches('(?is)^QA-113 .*');
+    }
+
     function visitorDemoSlot(reportId) {
       let grant = /databases/$(database)/documents/visitor_demo_uploaders/$(request.auth.uid);
       return verifiedUser()
@@ -56,7 +60,7 @@ service cloud.firestore {
         && d.keys().hasAll(fields) && d.keys().hasOnly(fields)
         && d.reportId == reportId && d.reviewerUid == request.auth.uid && d.reviewedAt == request.time
         && d.reason is string && d.reason.size() >= 20 && d.reason.size() <= 500
-        && ((d.decision == 'APPROVED' && existsAfter(projection)
+        && ((d.decision == 'APPROVED' && !privateAcceptanceReport(report) && existsAfter(projection)
               && ((demoReport(report) && d.sourceUrl == '')
                 || (!demoReport(report) && d.sourceUrl is string && d.sourceUrl.size() <= 2000
                   && d.sourceUrl.matches('https://[^/@ ?#]+[^ ]*'))))
@@ -69,7 +73,7 @@ service cloud.firestore {
       let fields = ['zoneId', 'incidentType', 'reportedSeverity', 'createdAt', 'publishedAt', 'status',
         'publicationStatus', 'publicationMode', 'communityStatus', 'confirmCount', 'clearedCount'];
       let demo = demoReport(report);
-      return reviewer() && !exists(review)
+      return reviewer() && !privateAcceptanceReport(report) && !exists(review)
         && getAfter(review).data.decision == 'APPROVED'
         && getAfter(review).data.reviewerUid == request.auth.uid
         && d.keys().hasAll(fields)
@@ -156,7 +160,8 @@ service cloud.firestore {
       allow get: if visitorDemoSlot(reportId)
         || (verifiedUser() && resource.data.userId == request.auth.uid) || reviewer();
       allow list: if boundedQuery() && ((verifiedUser() && resource.data.userId == request.auth.uid) || reviewer());
-      allow create: if ((verifiedUm() && !reportId.matches('vd-.*'))
+      allow create: if ((verifiedUser() && !reportId.matches('vd-.*')
+          && (!demoReport(request.resource.data) || verifiedUm()))
           || (visitorDemoSlot(reportId) && demoReport(request.resource.data)))
         && reportValid(request.resource.data, reportId);
 

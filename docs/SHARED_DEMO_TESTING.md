@@ -1,5 +1,23 @@
 # Shared Demo verification
 
+## v1.1.3 Visitor reporting acceptance
+
+The team used the released 1.1.3 APK and a synthetic photo to exercise the Visitor formal submission path. The submission screenshot showed a 5G connection. The team confirmed that the appointed Reviewer viewed the private photo and rejected the report over mobile data.
+
+| Check | Result |
+| --- | --- |
+| Visitor formal submission | Passed. A verified Visitor created the report through the formal submission path. The acceptance record was given a private QA label after submission. Firestore rules restricted it to rejection. |
+| Private photo and Gemma 4 | Passed. Worker storage contained the private photo and completed assessment. The uploader opened the result in My reports. The synthetic image returned FLOODED ROAD. |
+| Reviewer photo and rejection | Passed over mobile data. The Reviewer opened the private photo, submitted a reason and rejected the report. The backend recorded the decision and reason in the private audit. |
+| Public and Alerts | Passed. The rejected report had no public projection and no associated alert. This live scenario covered rejection of a synthetic report. Live publication of a genuine Visitor report remains untested. |
+| Release | The released APK matched the accepted local file by SHA-256. Firebase Spark and Cloudflare Workers Free were used with billing and automatic publication disabled. |
+
+### v1.1.3 source rebuild
+
+Both Android Debug variants built successfully and each passed 54 JVM tests. The rebuilt production APK matched 1,175 of 1,176 ZIP entries. The remaining entry was `classes7.dex`. Its disassembly matched the release after excluding the input filenames. The rebuilt APK has a different SHA-256, so use the original release asset for identical bytes.
+
+The 28 Worker tests, Wrangler dry run and Firestore emulator Reviewer policy test passed. The checked-in Firestore rules matched the active rules.
+
 ## v1.1.2 online acceptance
 
 The team used Wi-Fi for submission and in-app review. Both DEMO files were uploaded and the Reviewer manually approved one and rejected the other. The mobile-data workflow was not tested with v1.1.2.

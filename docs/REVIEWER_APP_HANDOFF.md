@@ -1,6 +1,6 @@
 # In-app reviewer workflow
 
-The 1.1.2 candidate includes real-incident and DEMO review. Open **Profile → Review reports** using an appointed, verified UM account.
+Open **Profile → Review reports** in v1.1.3 using an appointed, verified UM account.
 
 ## Android workflow
 
@@ -21,9 +21,11 @@ An authorized Firebase operator grants access by setting `reviewer_roles/{fireba
 
 Approval commits one audit decision and the same allowlisted public projection used by [Review-Incident.cjs](../tools/shared-demo-review/Review-Incident.cjs). Rejection commits only the audit decision. Firestore rules enforce atomic approval and deny updates to terminal decisions. Both routes share the audit document ID, so a previous CLI publication also blocks a new decision.
 
-No operator credentials are embedded in the APK. Billing and automatic publication remain disabled. Any verified UM email/password account may upload a private photo for its own report without an individual grant.
+Verified UM and Visitor email/password accounts may upload a private photo for their own formal report without an individual grant. Billing and automatic publication are disabled.
 
-For a controlled acceptance run, an authorized Firebase operator may set an expiration timestamp on `visitor_demo_uploaders/{firebaseAuthUid}` for one verified Visitor. Firestore reserves two document IDs for that account and those reports must be explicitly flagged DEMO. The Worker verifies the grant, slot, report owner and DEMO flag before allowing photo upload. Formal reporting and Reviewer access require verified UM identity. Only a Reviewer can manually approve a DEMO as an expired public example.
+For a controlled DEMO run, an authorized Firebase operator may set an expiration timestamp on `visitor_demo_uploaders/{firebaseAuthUid}` for a verified Visitor. Firestore reserves two document IDs for that account, and those reports must be flagged DEMO. The Worker verifies the grant, slot, report owner and DEMO flag before accepting a photo for a reserved slot. Only an appointed UM Reviewer can approve a DEMO as an expired public example.
+
+The controlled v1.1.3 formal submission fixture uses the `QA-113 ` description prefix. Firestore allows a manual rejection and prevents approval or creation of a public projection for that prefix.
 
 ## Acceptance cases
 
@@ -38,4 +40,4 @@ For a controlled acceptance run, an authorized Firebase operator may set an expi
 | DEMO approval and rejection | Submit two explicitly flagged synthetic photos from a separate verified uploader over mobile data. Approve one and reject the other. Check the approval's TEST ONLY label and EXPIRED status in Public, absence from Map and Alerts, and absence of the rejected one from Public. |
 | Release check | After team implementation and separate deployment approval, verify the same candidate APK on the emulator and a phone over mobile data before replacing the team download. |
 
-Firestore emulator and Worker tests cover unauthorized reads and decisions, manual approval and rejection, conflicting decisions, role revocation and private photo delivery from synthetic fixtures. The live v1.1.2 acceptance used the granted Visitor to submit two DEMOs and the appointed Reviewer to approve one and reject one over Wi-Fi. The same workflow over mobile data remains untested.
+Firestore emulator and Worker tests cover unauthorized access, manual decisions, conflicting decisions, role revocation and private photo delivery. The v1.1.3 live run verified Visitor formal submission with a private synthetic photo, photo viewing and rejection by the Reviewer over mobile data. The rejection had no Public entry or alert. [Acceptance results](SHARED_DEMO_TESTING.md)
