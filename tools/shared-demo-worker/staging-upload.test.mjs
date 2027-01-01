@@ -9,12 +9,14 @@ const origin = 'https://stage.test';
 const photo = await readFile(new URL('./fixtures/case-01.jpg', import.meta.url));
 const wet = await readFile(new URL('./fixtures/case-02.jpg', import.meta.url));
 
-function setup() {
+function setup(demo = false, visitorExpiry = null) {
   let classifications = 0;
   const records = new Map();
   const photos = new Map();
+  const reviewers = new Set(['reviewer']);
+  let reviewed = false;
   const env = {
-    FIREBASE_PROJECT_ID: project, ENABLE_STAGING_UPLOADS: 'true', STAGING_TESTER_UIDS: 'one,two',
+    FIREBASE_PROJECT_ID: project, ENABLE_STAGING_UPLOADS: 'true',
     PRIVATE_ASSESSMENTS: {
       async get(key) { return records.has(key) ? JSON.parse(records.get(key)) : null; },
       async put(key, value, options) { assert.equal(options.expirationTtl, 86400); records.set(key, value); },
@@ -30,10 +32,34 @@ function setup() {
   const worker = createWorker({
     verifyToken: async (token) => {
       const now = Math.floor(Date.now() / 1000);
-      return { sub: token.split('.')[0], aud: project, iat: now-4, auth_time: now-10,
-        email_verified: true, email: 'fixture@siswa.um.edu.my', firebase: { sign_in_provider: 'password' } };
+      const uid = token.split('.')[0];
+      return { sub: uid, aud: project, iat: now-4, auth_time: now-10, email_verified: true,
+        email: uid === 'visitor' ? 'test@example.com'
+          : uid === 'staff' ? 'fixture@um.edu.my' : 'fixture@siswa.um.edu.my',
+        firebase: { sign_in_provider: 'password' } };
     },
-    requestFirestore: async () => Response.json({ fields: { userId: { stringValue: 'one' } } }),
+    requestFirestore: async (url, options) => {
+      const caller = options.headers.Authorization.split(' ')[1].split('.')[0];
+      if (url.pathname.endsWith('/visitor_demo_uploaders/visitor')) {
+        return visitorExpiry ? Response.json({ fields: { expiresAt: { timestampValue: visitorExpiry } } })
+          : new Response(null, { status: 404 });
+      }
+      if (url.pathname.includes('/reviewer_roles/')) {
+        return reviewers.has(caller) ? Response.json({ fields: { enabled: { booleanValue: true } } })
+          : new Response(null, { status: 404 });
+      }
+      if (url.pathname.includes('/report_publication_reviews/')) {
+        return reviewed ? Response.json({ fields: { decision: { stringValue: 'APPROVED' } } })
+          : new Response(null, { status: 404 });
+      }
+      return Response.json({ fields: {
+        userId: { stringValue: url.pathname.includes('/vd-visitor-') ? 'visitor'
+          : url.pathname.endsWith('/staff-case') ? 'staff' : 'one' }, status: { stringValue: 'ACTIVE' },
+        createdAt: { timestampValue: new Date(Date.now() - 60000).toISOString() },
+        description: { stringValue: demo ? 'TEST ONLY synthetic fixture' : 'Water across the road' },
+        isSyntheticDemo: { booleanValue: demo },
+      } });
+    },
     classify: async (_binding, bytes) => {
       classifications++;
       assert.ok(bytes.length > 0);
@@ -46,7 +72,7 @@ function setup() {
       'Content-Type': type,
     } }), env);
   }
-  return { env, send, photos, records, count: () => classifications };
+  return { env, send, photos, records, reviewers, markReviewed: () => { reviewed = true; }, count: () => classifications };
 }
 
 test('owner can upload a synthetic JPEG then privately read the stored photo and result', async () => {
@@ -66,6 +92,57 @@ test('owner can upload a synthetic JPEG then privately read the stored photo and
   assert.equal((await h.send('/v1/publication/' + report, { method: 'POST' })).status, 503);
 });
 
+test('appointed reviewer can privately inspect a pending DEMO photo', async () => {
+  const h = setup(true);
+  assert.equal((await h.send('/v1/reports/' + report + '/photo', { method: 'POST', body: photo })).status, 200);
+  const path = '/v1/reviewer/reports/' + report + '/photo';
+  const image = await h.send(path, { uid: 'reviewer' });
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('Cache-Control'), 'no-store');
+  assert.equal((await h.send(path, { uid: 'two' })).status, 403);
+  h.markReviewed();
+  assert.equal((await h.send(path, { uid: 'reviewer' })).status, 404);
+});
+
+test('temporary Visitor grant allows only two owned DEMO slots and never permits publication', async () => {
+  const future = new Date(Date.now() + 3600000).toISOString();
+  const expired = new Date(Date.now() - 3600000).toISOString();
+  const sendPhoto = (fixture, slot) => fixture.send('/v1/reports/' + slot + '/photo',
+    { uid: 'visitor', method: 'POST', body: photo });
+  assert.equal((await sendPhoto(setup(true), 'vd-visitor-1')).status, 403);
+  assert.equal((await sendPhoto(setup(true, expired), 'vd-visitor-1')).status, 403);
+  assert.equal((await sendPhoto(setup(false, future), 'vd-visitor-1')).status, 404);
+  const h = setup(true, future);
+  assert.equal((await sendPhoto(h, 'vd-visitor-1')).status, 200);
+  assert.equal((await sendPhoto(h, 'vd-visitor-2')).status, 200);
+  assert.equal((await sendPhoto(h, 'vd-visitor-3')).status, 403);
+  assert.equal((await sendPhoto(h, report)).status, 403);
+  assert.equal((await h.send('/v1/publication/vd-visitor-1', { uid: 'visitor', method: 'POST' })).status, 503);
+  assert.equal((await h.send('/v1/reviewer/reports/vd-visitor-1/photo', { uid: 'visitor' })).status, 403);
+});
+
+test('only an appointed reviewer can read the private photo of someone else’s pending report', async () => {
+  const h = setup();
+  const ownerPhoto = '/v1/reports/' + report + '/photo';
+  const reviewPhoto = '/v1/reviewer/reports/' + report + '/photo';
+  assert.equal((await h.send(ownerPhoto, { method: 'POST', body: photo })).status, 200);
+  assert.equal((await h.send(reviewPhoto, { uid: 'two' })).status, 403);
+  const result = await h.send(reviewPhoto, { uid: 'reviewer' });
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get('Cache-Control'), 'no-store');
+  assert.equal(result.headers.get('Content-Type'), 'image/jpeg');
+  assert.equal((await result.arrayBuffer()).byteLength, [...h.photos.values()][0].length);
+  assert.equal((await h.send(reviewPhoto, { uid: 'reviewer', method: 'POST' })).status, 405);
+  h.reviewers.add('one');
+  assert.equal((await h.send(reviewPhoto)).status, 404);
+  h.reviewers.delete('reviewer');
+  assert.equal((await h.send(reviewPhoto, { uid: 'reviewer' })).status, 403);
+  h.reviewers.add('reviewer');
+  h.markReviewed();
+  assert.equal((await h.send(reviewPhoto, { uid: 'reviewer' })).status, 404);
+  assert.equal((await h.send(ownerPhoto)).status, 200);
+});
+
 test('ordinary repeat is served from private storage; replacement is declined', async () => {
   const h = setup();
   const path = '/v1/reports/' + report + '/photo';
@@ -76,15 +153,13 @@ test('ordinary repeat is served from private storage; replacement is declined', 
   assert.equal(h.photos.size, 1);
 });
 
-test('owner, staging allowlist, image size and media type are checked before model usage', async () => {
+test('ownership, image size and media type are checked before model usage', async () => {
   const h = setup();
   const path = '/v1/reports/' + report + '/photo';
   assert.equal((await h.send(path, { uid: 'two', method: 'POST', body: photo })).status, 404);
   assert.equal((await h.send(path, { method: 'POST', body: photo, type: 'application/octet-stream' })).status, 415);
   assert.equal((await h.send(path, { method: 'POST', body: new Uint8Array(2 * 1024 * 1024 + 1) })).status, 413);
   assert.equal((await h.send(path, { method: 'POST', body: new Uint8Array(8) })).status, 400);
-  h.env.STAGING_TESTER_UIDS = 'two';
-  assert.equal((await h.send(path, { method: 'POST', body: photo })).status, 403);
   assert.equal(h.count(), 0);
 });
 
@@ -95,13 +170,16 @@ test('missing storage fails closed without analysis', async () => {
   assert.equal(h.count(), 0);
 });
 
-test('deployment email allowlist uses the verified account email', async () => {
+test('verified student and staff accounts can upload and read only their own photo without roster membership', async () => {
   const h = setup();
-  delete h.env.STAGING_TESTER_UIDS;
-  const email = new TextEncoder().encode('fixture@siswa.um.edu.my');
-  const digest = await crypto.subtle.digest('SHA-256', email);
-  h.env.STAGING_TESTER_EMAIL_HASHES = Buffer.from(digest).toString('hex');
-  assert.equal((await h.send('/v1/session')).status, 200);
+  h.env.STAGING_TESTER_UIDS = 'unrelated-account';
   h.env.STAGING_TESTER_EMAIL_HASHES = '0'.repeat(64);
-  assert.equal((await h.send('/v1/session')).status, 403);
+  for (const [uid, id] of [['one', report], ['staff', 'staff-case']]) {
+    const path = '/v1/reports/' + id + '/photo';
+    assert.equal((await h.send(path, { uid, method: 'POST', body: photo })).status, 200);
+    assert.equal((await h.send(path, { uid })).status, 200);
+    assert.equal((await h.send(path, { uid: 'two', method: 'POST', body: photo })).status, 404);
+    assert.equal((await h.send(path, { uid: 'two' })).status, 404);
+  }
+  assert.equal(h.count(), 2);
 });

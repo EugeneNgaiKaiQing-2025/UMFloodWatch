@@ -144,7 +144,10 @@ public final class CampusMapViewModel extends AndroidViewModel {
             if (snapshot == null) return;
             reports.clear();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
-                if ("ACTIVE".equals(document.getString("status"))) reports.add(toReport(document, false));
+                if ("ACTIVE".equals(document.getString("status"))
+                        && !Boolean.TRUE.equals(document.getBoolean("isSyntheticDemo"))) {
+                    reports.add(toReport(document, false));
+                }
             }
             noteSnapshot(snapshot.getMetadata().isFromCache());
             emit();
@@ -179,7 +182,10 @@ public final class CampusMapViewModel extends AndroidViewModel {
                     if (snapshot == null) return;
                     ownReports.clear();
                     for (DocumentSnapshot document : snapshot.getDocuments()) {
-                        if ("ACTIVE".equals(document.getString("status"))) ownReports.add(toReport(document, true));
+                        if ("ACTIVE".equals(document.getString("status"))
+                                && !Boolean.TRUE.equals(document.getBoolean("isSyntheticDemo"))) {
+                            ownReports.add(toReport(document, true));
+                        }
                     }
                     noteSnapshot(snapshot.getMetadata().isFromCache());
                     emit();

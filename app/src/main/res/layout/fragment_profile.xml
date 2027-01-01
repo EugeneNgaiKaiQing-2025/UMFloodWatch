@@ -218,6 +218,12 @@
             android:layout_height="wrap_content"
             android:text="@string/account_commute" />
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/review_reports"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/review_reports"
+            android:visibility="gone" />
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/zones"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -1,5 +1,25 @@
 # Shared Demo verification
 
+## v1.1.2 online acceptance
+
+The team used Wi-Fi for submission and in-app review. Both DEMO files were uploaded and the Reviewer manually approved one and rejected the other. The mobile-data workflow was not tested with v1.1.2.
+
+| Check | Result |
+| --- | --- |
+| Private upload and Gemma 4 | Both synthetic photos and assessment records were present in private Worker storage. |
+| Approve | The Public projection was marked **TEST ONLY – Simulated incident (DEMO)** and **EXPIRED**. Its status excludes it from the active map, and there was no associated alert or private field in Public. |
+| Reject | The private decision was recorded, the entry left Pending, and no Public projection or alert was created. |
+| Authorization | The designated Visitor was restricted to two DEMO submissions. Local Firestore and Worker tests exercised denial of a third DEMO, formal Visitor reporting, and unauthorized photo access. |
+| Release | The accepted APK was distributed as the sole v1.1.2 asset. Its SHA-256 matched the GitHub download. Firebase Spark and Workers Free remained in use, with billing and automatic publication disabled. |
+
+The Worker test suite passed 27 tests. The isolated Firestore Reviewer policy test passed, along with 53 JVM tests per Android Debug variant. The emulator test exercised opening the Reviewer queue and DEMO details. These local checks supplement the Wi-Fi acceptance.
+
+### v1.1.2 source rebuild
+
+The checked-in Android sources built both Debug flavors from rerun Gradle tasks. With the release workstation's local Firebase configuration and original signing inputs, the rebuilt production Debug APK matched the GitHub release asset byte for byte. Wrangler bundled the Worker in dry-run mode, and the checked-in Firestore rules matched the active production rules. The source synchronization did not redeploy backend services.
+
+## Earlier v1.0.0 Shared Demo evidence
+
 | Test | Result |
 | --- | --- |
 | Verified UM account on Android mobile data | Opened the shared APK and submitted a private synthetic incident. Gemma 4 returned UNCERTAIN for a dark test image. |
@@ -16,7 +36,7 @@ The latest functional retest used the released APK. On the verified Visitor test
 
 The project used Firebase Spark and Cloudflare Workers Free. Health and deployment checks verified automatic publication disabled. Selected evidence is summarized here without private records, user identifiers or access credentials.
 
-## Release source rebuild
+### Earlier v1.0.0 source rebuild
 
 The release checkout built both debug flavors successfully with JBR 21 and the Gradle 8.9 wrapper. Production and development JVM unit tests each passed 53/53. A comparison of the original installable APK and the fresh build found 1,173 of 1,174 ZIP entries identical. Disassembly of the remaining DEX entry matched apart from the input filename lines. The distributed asset is the original accepted APK. The files are not byte-for-byte identical.
 

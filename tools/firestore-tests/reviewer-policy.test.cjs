@@ -1,0 +1,152 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const { test } = require('node:test');
+const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
+const { collection, doc, GeoPoint, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, where, writeBatch } =
+  require('firebase/firestore');
+
+const fixture = {
+  userId: 'reporter', zoneId: 'gate-kl', incidentType: 'FLOOD', reportedSeverity: 'LOW',
+  createdAt: Timestamp.fromMillis(Date.now() - 60000), status: 'ACTIVE', description: 'Water across the road',
+  photoPath: 'private-test-photo', aiSummary: 'private-test-analysis',
+};
+
+function decision(db, id, options = {}) {
+  const { approve = true, reviewer = 'reviewer', includeAudit = true, includePublic = approve, extra = {}, demo = false,
+    createdAt = fixture.createdAt } = options;
+  const batch = writeBatch(db);
+  if (includeAudit) {
+    batch.set(doc(db, 'report_publication_reviews', id), {
+      reportId: id, decision: approve ? 'APPROVED' : 'REJECTED', reviewerUid: reviewer,
+      reason: 'Independently reviewed synthetic fixture', reviewedAt: serverTimestamp(),
+      sourceUrl: approve && !demo ? 'https://example.invalid/review' : '',
+    });
+  }
+  if (includePublic) {
+    const { zoneId, incidentType, reportedSeverity } = fixture;
+    const demoFields = demo ? {
+      status: 'EXPIRED', publicationMode: 'SYNTHETIC_DEMO', communityStatus: 'EXPIRED',
+      isSyntheticDemo: true, syntheticLabel: 'TEST ONLY – Simulated incident (DEMO)',
+    } : {};
+    batch.set(doc(db, 'public_reports', id), {
+      zoneId, incidentType, reportedSeverity, createdAt, publishedAt: serverTimestamp(), status: 'ACTIVE',
+      publicationStatus: 'PUBLISHED', publicationMode: 'MANUAL_REVIEW', communityStatus: 'UNVERIFIED',
+      confirmCount: 0, clearedCount: 0, ...demoFields, ...extra,
+    });
+  }
+  return batch.commit();
+}
+
+test('only appointed reviewers can read a bounded queue and record one atomic decision', async () => {
+  assert(process.env.FIRESTORE_EMULATOR_HOST, 'Use a Firestore emulator.');
+  const env = await initializeTestEnvironment({
+    projectId: 'demo-umfloodwatch-reviewer',
+    firestore: { rules: readFileSync(join(__dirname, '../../docs/firebase/production.rules'), 'utf8') },
+  });
+  const as = (uid, domain = 'siswa.um.edu.my') => env.authenticatedContext(uid, {
+    email: uid + '@' + domain, email_verified: true, firebase: { sign_in_provider: 'password' },
+  }).firestore();
+  try {
+    await env.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      for (const uid of ['reviewer', 'second', 'visitor']) {
+        await setDoc(doc(db, 'reviewer_roles', uid), { enabled: true });
+      }
+      await setDoc(doc(db, 'reviewer_roles', 'revoked'), { enabled: false });
+      await setDoc(doc(db, 'visitor_demo_uploaders', 'demo-guest'), {
+        expiresAt: Timestamp.fromMillis(Date.now() + 3600000),
+      });
+      await setDoc(doc(db, 'visitor_demo_uploaders', 'expired-guest'), {
+        expiresAt: Timestamp.fromMillis(Date.now() - 3600000),
+      });
+      for (const id of ['approved', 'reject', 'race', 'partial', 'private']) {
+        await setDoc(doc(db, 'flood_reports', id), fixture);
+      }
+      await setDoc(doc(db, 'campus_zones', fixture.zoneId), { name: 'Fixture gate' });
+      await setDoc(doc(db, 'flood_reports', 'self'), { ...fixture, userId: 'reviewer' });
+      await setDoc(doc(db, 'flood_reports', 'demo'), { ...fixture, description: 'TEST ONLY staging report' });
+      await setDoc(doc(db, 'flood_reports', 'stale'), {
+        ...fixture, createdAt: Timestamp.fromMillis(Date.now() - 25 * 3600000),
+      });
+    });
+    const reviewer = as('reviewer');
+    const reporter = as('reporter');
+    const visitor = as('visitor', 'example.com');
+    for (const actor of [reporter, visitor, as('revoked')]) {
+      await assertFails(getDocs(query(collection(actor, 'flood_reports'), orderBy('createdAt'), limit(20))));
+      await assertFails(decision(actor, 'approved'));
+    }
+    await assertSucceeds(getDoc(doc(reporter, 'flood_reports', 'approved')));
+    await assertFails(getDoc(doc(visitor, 'flood_reports', 'approved')));
+    await assertFails(setDoc(doc(reporter, 'reviewer_roles', 'reporter'), { enabled: true }));
+    await assertSucceeds(getDocs(query(collection(reviewer, 'flood_reports'), orderBy('createdAt'), limit(20))));
+    await assertFails(getDocs(collection(reviewer, 'flood_reports')));
+    await assertFails(decision(reviewer, 'partial', { includeAudit: false }));
+    await assertFails(decision(reviewer, 'partial', { includePublic: false }));
+    await assertFails(decision(reviewer, 'private', { extra: { photoPath: 'private' } }));
+    await assertFails(decision(reviewer, 'private', { extra: { zoneId: 'forged-zone' } }));
+    await assertFails(decision(reviewer, 'demo'));
+    await assertFails(decision(reviewer, 'self', { approve: false }));
+    await assertFails(decision(reviewer, 'stale', { approve: false }));
+    const createDemo = (db, uid, id, demo = true) => setDoc(doc(db, 'flood_reports', id), {
+      ...fixture, userId: uid, isSyntheticDemo: demo, description: 'TEST ONLY – synthetic acceptance',
+      location: new GeoPoint(3.12, 101.65), photoPath: 'reports/' + uid + '/' + id + '/photo.jpg',
+      aiSummary: null, aiSeverity: null, estimatedWaterLevelCm: null, verificationStatus: 'PENDING',
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+    await assertFails(createDemo(visitor, 'visitor', 'visitor-demo'));
+    await assertFails(createDemo(visitor, 'visitor', 'visitor-real', false));
+    await assertFails(createDemo(as('expired-guest', 'example.com'), 'expired-guest', 'vd-expired-guest-1'));
+    const demoGuest = as('demo-guest', 'example.com');
+    const available = await assertSucceeds(getDoc(doc(demoGuest, 'flood_reports', 'vd-demo-guest-1')));
+    assert(!available.exists());
+    await assertFails(createDemo(reporter, 'reporter', 'vd-demo-guest-1'));
+    await assertFails(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-1', false));
+    await assertSucceeds(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-1'));
+    await assertSucceeds(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-2'));
+    await assertFails(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-3'));
+    await assertFails(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-1'));
+    await assertFails(getDoc(doc(demoGuest, 'flood_reports', 'approved')));
+    await assertSucceeds(createDemo(reporter, 'reporter', 'demo-approve'));
+    await assertSucceeds(createDemo(reporter, 'reporter', 'demo-reject'));
+    const demoDoc = await getDoc(doc(reviewer, 'flood_reports', 'demo-approve'));
+    const demoOptions = { demo: true, createdAt: demoDoc.data().createdAt };
+    await assertFails(decision(reviewer, 'demo-approve', { createdAt: demoOptions.createdAt }));
+    await assertFails(decision(reviewer, 'demo-approve', { ...demoOptions, extra: { status: 'ACTIVE' } }));
+    await assertFails(decision(reviewer, 'demo-approve', { ...demoOptions, extra: { syntheticLabel: 'Flood confirmed' } }));
+    await assertSucceeds(decision(reviewer, 'demo-approve', demoOptions));
+    await assertSucceeds(decision(reviewer, 'demo-reject', { approve: false, demo: true }));
+    const expired = await assertSucceeds(getDoc(doc(visitor, 'public_reports', 'demo-approve')));
+    assert.equal(expired.data().status, 'EXPIRED');
+    assert.equal(expired.data().syntheticLabel, 'TEST ONLY – Simulated incident (DEMO)');
+    assert.equal(expired.data().photoPath, undefined);
+    const map = await assertSucceeds(getDocs(query(collection(visitor, 'public_reports'),
+      where('publicationStatus', '==', 'PUBLISHED'), where('status', '==', 'ACTIVE'), limit(100))));
+    assert(!map.docs.some(doc => doc.id === 'demo-approve'));
+    await assertSucceeds(decision(reviewer, 'approved'));
+    await assertSucceeds(decision(reviewer, 'reject', { approve: false }));
+    await assertFails(decision(reviewer, 'reject'));
+    const publicDoc = await assertSucceeds(getDoc(doc(visitor, 'public_reports', 'approved')));
+    assert.equal(publicDoc.data().publicationStatus, 'PUBLISHED');
+    assert.equal(publicDoc.data().photoPath, undefined);
+    assert.equal(publicDoc.data().userId, undefined);
+    await assertFails(getDoc(doc(visitor, 'report_publication_reviews', 'approved')));
+    const outcomes = await Promise.allSettled([
+      decision(reviewer, 'race'), decision(as('second'), 'race', { approve: false, reviewer: 'second' }),
+    ]);
+    assert.equal(outcomes.filter(outcome => outcome.status === 'fulfilled').length, 1);
+    await env.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      assert.equal((await getDoc(doc(db, 'public_reports', 'reject'))).exists(), false);
+      assert.equal((await getDoc(doc(db, 'report_publication_reviews', 'reject'))).data().decision, 'REJECTED');
+      assert.equal((await getDoc(doc(db, 'public_reports', 'demo-reject'))).exists(), false);
+      assert.equal((await getDoc(doc(db, 'alerts', 'report_demo-approve'))).exists(), false);
+      const audit = await getDoc(doc(db, 'report_publication_reviews', 'race'));
+      const projection = await getDoc(doc(db, 'public_reports', 'race'));
+      assert.equal(projection.exists(), audit.data().decision === 'APPROVED');
+    });
+  } finally {
+    await env.cleanup();
+  }
+});

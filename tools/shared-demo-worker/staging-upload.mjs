@@ -11,14 +11,6 @@ async function sha256(bytes) {
     (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function stagingAllowed(env, identity) {
-  if (env.ENABLE_STAGING_UPLOADS !== 'true') return false;
-  if ((env.STAGING_TESTER_UIDS ?? '').split(',').map((item) => item.trim()).includes(identity.uid)) return true;
-  if (!env.STAGING_TESTER_EMAIL_HASHES) return false;
-  const emailHash = await sha256(new TextEncoder().encode(identity.email));
-  return env.STAGING_TESTER_EMAIL_HASHES.split(',').includes(emailHash);
-}
-
 async function readPhotoBody(request) {
   if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'image/jpeg') {
     throw new AccessError(415, 'jpeg_required');

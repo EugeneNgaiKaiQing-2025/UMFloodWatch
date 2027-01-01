@@ -1,0 +1,36 @@
+<resources>
+    <string name="review_reports">Review reports</string>
+    <string name="report_demo_option">DEMO only · simulated incident</string>
+    <string name="report_visitor_demo_granted">This account can submit up to two private DEMO reports for review.</string>
+    <string name="report_visitor_demo_limit">Both DEMO upload slots have already been used.</string>
+    <string name="review_demo_row">DEMO · %1$s</string>
+    <string name="review_demo_approve">Approve expired DEMO</string>
+    <string name="review_demo_confirm">Show this simulated incident in Public as an expired DEMO?</string>
+    <string name="review_demo_published">Approved as an expired DEMO in Public.</string>
+    <string name="review_pending">Pending reports</string>
+    <string name="review_detail">Review report</string>
+    <string name="review_back">Back</string>
+    <string name="review_refresh">Refresh</string>
+    <string name="review_more">Load more</string>
+    <string name="review_loading">Loading reports…</string>
+    <string name="review_empty">No pending reports on this page.</string>
+    <string name="review_denied">Reviewer access is unavailable. Check your connection and account permissions.</string>
+    <string name="review_read_error">Could not load pending reports. Check your connection and refresh.</string>
+    <string name="review_row">%1$s · %2$s\n%3$s</string>
+    <string name="review_report_details">%1$s\nReported severity: %2$s\n\n%3$s</string>
+    <string name="review_photo">Private report photo</string>
+    <string name="review_photo_loading">Loading private photo…</string>
+    <string name="review_photo_unavailable">Private photo unavailable. Check your connection or use an independently verified source.</string>
+    <string name="review_reason">Review reason (20–500 characters)</string>
+    <string name="review_source">Independent HTTPS source for approval</string>
+    <string name="review_approve">Approve and publish</string>
+    <string name="review_reject">Reject report</string>
+    <string name="review_approve_confirm">Publish the incident summary to Reports → Public?</string>
+    <string name="review_reject_confirm">Reject this report and store the reason privately?</string>
+    <string name="review_invalid_reason">Enter a reason between 20 and 500 characters.</string>
+    <string name="review_invalid_source">Enter a valid HTTPS source for approval.</string>
+    <string name="review_saved_approval">Approved and published.</string>
+    <string name="review_saved_rejection">Rejected. The review was saved privately.</string>
+    <string name="review_conflict">This report is no longer pending.</string>
+    <string name="review_write_error">Could not confirm the decision. Check your connection and reviewer access, then retry.</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.um.floodwatch.ui.profile;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -22,6 +23,8 @@ import com.um.floodwatch.R;
 import com.um.floodwatch.auth.AccountClassification;
 import com.um.floodwatch.databinding.DialogAccountFormBinding;
 import com.um.floodwatch.databinding.FragmentProfileBinding;
+import com.um.floodwatch.ui.review.ReviewerActivity;
+import com.um.floodwatch.ui.review.ReviewerRepository;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +34,7 @@ public final class ProfileFragment extends Fragment {
     private FragmentProfileBinding binding;
     private ProfileViewModel vm;
     private DocumentSnapshot profile;
+    private String checkedReviewerUid;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable cooldownTick = this::updateResendButton;
     private static final String[] MODES = {"WALKING", "DRIVING", "MOTORCYCLING"};
@@ -67,6 +71,8 @@ public final class ProfileFragment extends Fragment {
         });
         binding.commute.setOnClickListener(v -> chooseMode());
         binding.zones.setOnClickListener(v -> chooseZones());
+        binding.reviewReports.setOnClickListener(v ->
+            startActivity(new Intent(requireContext(), ReviewerActivity.class)));
         vm.state().observe(getViewLifecycleOwner(), this::render);
     }
 
@@ -112,6 +118,7 @@ public final class ProfileFragment extends Fragment {
         visible(binding.commute, ready && verified);
         visible(binding.zones, ready && verified);
         visible(binding.resetPassword, ready && verified);
+        checkReviewerAccess(ready && verified && category != AccountClassification.Category.VISITOR ? user : null);
         visible(binding.retry, signed && !ready && !state.busy);
         visible(binding.recoverProfile, signed && !ready);
         binding.retry.setText(profile == null
@@ -161,6 +168,18 @@ public final class ProfileFragment extends Fragment {
             case GUEST: return getString(R.string.account_category_guest);
             default: return getString(R.string.account_category_visitor);
         }
+    }
+
+    private void checkReviewerAccess(FirebaseUser user) {
+        String uid = user == null ? null : user.getUid();
+        if (java.util.Objects.equals(checkedReviewerUid, uid)) return;
+        checkedReviewerUid = uid;
+        binding.reviewReports.setVisibility(View.GONE);
+        if (uid == null) return;
+        FragmentProfileBinding view = binding;
+        new ReviewerRepository().isReviewer(uid).addOnSuccessListener(allowed -> {
+            if (binding == view && uid.equals(checkedReviewerUid)) visible(view.reviewReports, allowed);
+        });
     }
 
     private void applyCategoryBadge(TextView view, AccountClassification.Category category) {
@@ -379,6 +398,7 @@ public final class ProfileFragment extends Fragment {
     }
 
     @Override public void onDestroyView() {
+        checkedReviewerUid = null;
         handler.removeCallbacks(cooldownTick);
         binding = null;
         super.onDestroyView();

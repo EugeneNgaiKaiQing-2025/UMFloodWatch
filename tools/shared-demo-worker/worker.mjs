@@ -1,6 +1,6 @@
-import { AccessError, authenticateOwner, requireOwnedReport, verifyFirebaseIdToken } from './owner-access.mjs';
+import { AccessError, authenticateOwner, requireOwnedReport, requireVisitorDemoSlot, reviewerPhotoOwner, verifyFirebaseIdToken } from './owner-access.mjs';
 import { readPrivateAssessment } from './private-assessment.mjs';
-import { assessStagingUpload, loadStagingPhoto, stagingAllowed } from './staging-upload.mjs';
+import { assessStagingUpload, loadStagingPhoto } from './staging-upload.mjs';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 
@@ -8,6 +8,24 @@ export function createWorker({ verifyToken = verifyFirebaseIdToken, requestFires
   return {
     async fetch(request, env) {
       const { pathname } = new URL(request.url);
+      const reviewerPhoto = pathname.match(/^\/v1\/reviewer\/reports\/([A-Za-z0-9_-]{1,128})\/photo$/);
+      if (reviewerPhoto) {
+        if (request.method !== 'GET') {
+          return Response.json({ error: 'method_not_allowed' }, { status: 405, headers: { ...headers, Allow: 'GET' } });
+        }
+        if (env.ENABLE_STAGING_UPLOADS !== 'true') {
+          return Response.json({ error: 'workflow_disabled' }, { status: 503, headers });
+        }
+        try {
+          const reviewer = await authenticateOwner(request, env, verifyToken);
+          const owner = await reviewerPhotoOwner(reviewerPhoto[1], reviewer, requestFirestore);
+          const photo = await loadStagingPhoto(env, owner, reviewerPhoto[1]);
+          return new Response(photo, { headers: { ...headers, 'Content-Type': 'image/jpeg' } });
+        } catch (error) {
+          const status = error instanceof AccessError ? error.status : 503;
+          return Response.json({ error: error instanceof AccessError ? error.code : 'access_check_unavailable' }, { status, headers });
+        }
+      }
       const reportAccess = pathname.match(/^\/v1\/reports\/([A-Za-z0-9_-]{1,128})\/(access|assessment|photo)$/);
       const photoRoute = reportAccess?.[2] === 'photo';
       if (photoRoute && env.ENABLE_STAGING_UPLOADS !== 'true') {
@@ -20,11 +38,10 @@ export function createWorker({ verifyToken = verifyFirebaseIdToken, requestFires
           });
         }
         try {
-          const identity = await authenticateOwner(request, env, verifyToken);
-          if (reportAccess) await requireOwnedReport(reportAccess[1], identity, requestFirestore);
-          if (env.ENABLE_STAGING_UPLOADS === 'true' && !await stagingAllowed(env, identity)) {
-            throw new AccessError(403, 'staging_account_required');
-          }
+          const identity = await authenticateOwner(request, env, verifyToken,
+            Boolean(reportAccess) && env.ENABLE_STAGING_UPLOADS === 'true');
+          if (!identity.isUm) await requireVisitorDemoSlot(reportAccess[1], identity, requestFirestore);
+          if (reportAccess) await requireOwnedReport(reportAccess[1], identity, requestFirestore, !identity.isUm);
           if (photoRoute && request.method === 'POST') {
             const assessment = await assessStagingUpload(request, env, identity, reportAccess[1], classify);
             return Response.json(assessment, { headers });
