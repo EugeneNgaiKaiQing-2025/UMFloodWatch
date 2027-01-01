@@ -277,7 +277,9 @@ public final class ReportsFragment extends Fragment {
             }
             if (snapshot == null) return;
             List<ReportListItem> incoming = new ArrayList<>();
-            for (DocumentSnapshot document : snapshot.getDocuments()) incoming.add(mapReport(document, false));
+            for (DocumentSnapshot document : snapshot.getDocuments()) {
+                if (PublicReportVisibility.isVisible(document)) incoming.add(mapReport(document, false));
+            }
             // Replace the cache atomically from this current listener snapshot. Never retain a prior query result.
             publicItems.clear();
             publicItems.addAll(incoming);

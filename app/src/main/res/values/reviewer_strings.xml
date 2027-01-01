@@ -1,8 +1,5 @@
 <resources>
     <string name="review_reports">Review reports</string>
-    <string name="report_demo_option">DEMO only · simulated incident</string>
-    <string name="report_visitor_demo_granted">Select DEMO for synthetic images. This account has up to two DEMO submissions.</string>
-    <string name="report_visitor_demo_limit">Both DEMO upload slots have already been used.</string>
     <string name="review_demo_row">DEMO · %1$s</string>
     <string name="review_demo_approve">Approve expired DEMO</string>
     <string name="review_demo_confirm">Show this simulated incident in Public as an expired DEMO?</string>
@@ -14,6 +11,10 @@
     <string name="review_more">Load more</string>
     <string name="review_loading">Loading reports…</string>
     <string name="review_empty">No pending reports on this page.</string>
+    <string name="review_manage_published">Manage published reports</string>
+    <string name="review_no_published">No public reports to withdraw.</string>
+    <string name="review_withdraw">Withdraw from Public</string>
+    <string name="review_withdrawn">Report withdrawn from Public.</string>
     <string name="review_denied">Reviewer access is unavailable. Check your connection and account permissions.</string>
     <string name="review_read_error">Could not load pending reports. Check your connection and refresh.</string>
     <string name="review_row">%1$s · %2$s\n%3$s</string>

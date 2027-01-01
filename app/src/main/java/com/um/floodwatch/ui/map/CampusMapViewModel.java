@@ -8,6 +8,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import com.um.floodwatch.auth.AccountClassification;
 import com.um.floodwatch.ui.report.CommunityReportLabels;
+import com.um.floodwatch.ui.report.PublicReportVisibility;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentChange;
@@ -144,8 +145,7 @@ public final class CampusMapViewModel extends AndroidViewModel {
             if (snapshot == null) return;
             reports.clear();
             for (DocumentSnapshot document : snapshot.getDocuments()) {
-                if ("ACTIVE".equals(document.getString("status"))
-                        && !Boolean.TRUE.equals(document.getBoolean("isSyntheticDemo"))) {
+                if (PublicReportVisibility.isVisible(document)) {
                     reports.add(toReport(document, false));
                 }
             }

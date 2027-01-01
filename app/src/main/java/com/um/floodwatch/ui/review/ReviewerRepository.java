@@ -40,6 +40,36 @@ public final class ReviewerRepository {
             .onSuccessTask(doc -> Tasks.forResult(Boolean.TRUE.equals(doc.getBoolean("enabled"))));
     }
 
+    Task<List<DocumentSnapshot>> published() {
+        return db.collection("public_reports").whereEqualTo("publicationStatus", "PUBLISHED")
+            .orderBy("publishedAt", Query.Direction.DESCENDING).limit(100)
+            .get(Source.SERVER).onSuccessTask(snapshot -> Tasks.forResult(snapshot.getDocuments()));
+    }
+
+    Task<Void> withdraw(String uid, String id, String reason) {
+        DocumentReference projection = db.collection("public_reports").document(id);
+        DocumentReference audit = db.collection("report_withdrawals").document(id);
+        DocumentReference alert = db.collection("alerts").document("report_" + id);
+        return db.runTransaction(transaction -> {
+            if (!"PUBLISHED".equals(transaction.get(projection).getString("publicationStatus"))) {
+                throw new FirebaseFirestoreException("Report is no longer public.",
+                    FirebaseFirestoreException.Code.FAILED_PRECONDITION);
+            }
+            DocumentSnapshot associatedAlert = transaction.get(alert);
+            Map<String, Object> record = new HashMap<>();
+            record.put("reportId", id);
+            record.put("reviewerUid", uid);
+            record.put("reason", reason);
+            record.put("withdrawnAt", FieldValue.serverTimestamp());
+            transaction.set(audit, record);
+            transaction.update(projection, "publicationStatus", "WITHDRAWN");
+            if (associatedAlert.exists() && Boolean.TRUE.equals(associatedAlert.getBoolean("isActive"))) {
+                transaction.update(alert, "isActive", false);
+            }
+            return null;
+        });
+    }
+
     Task<Page> pending(String uid, DocumentSnapshot cursor) {
         Timestamp oldest = new Timestamp(new Date(System.currentTimeMillis() - REVIEW_WINDOW_MS));
         Query query = db.collection("flood_reports").whereGreaterThan("createdAt", oldest)

@@ -1,6 +1,6 @@
 # In-app reviewer workflow
 
-Open **Profile → Review reports** in v1.1.3 using an appointed, verified UM account.
+Open **Profile → Review reports** in v1.1.4 using an appointed, verified UM account. Use **Manage published reports → Withdraw from Public** and enter a reason to remove a previously published report. The action preserves the original report and private audit and disables a linked alert.
 
 ## Android workflow
 
@@ -40,4 +40,4 @@ The controlled v1.1.3 formal submission fixture uses the `QA-113 ` description p
 | DEMO approval and rejection | Submit two explicitly flagged synthetic photos from a separate verified uploader over mobile data. Approve one and reject the other. Check the approval's TEST ONLY label and EXPIRED status in Public, absence from Map and Alerts, and absence of the rejected one from Public. |
 | Release check | After team implementation and separate deployment approval, verify the same candidate APK on the emulator and a phone over mobile data before replacing the team download. |
 
-Firestore emulator and Worker tests cover unauthorized access, manual decisions, conflicting decisions, role revocation and private photo delivery. The v1.1.3 live run verified Visitor formal submission with a private synthetic photo, photo viewing and rejection by the Reviewer over mobile data. The rejection had no Public entry or alert. [Acceptance results](SHARED_DEMO_TESTING.md)
+The signed v1.1.4 APK passed Reviewer withdrawal and the 72-hour Public cutoff in isolated Android and Firebase emulators. The v1.1.3 live run verified Visitor formal submission with a private synthetic photo and Reviewer photo viewing and rejection over mobile data. [Acceptance results](SHARED_DEMO_TESTING.md)

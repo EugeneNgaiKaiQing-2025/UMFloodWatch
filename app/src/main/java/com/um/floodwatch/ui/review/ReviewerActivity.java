@@ -1,9 +1,11 @@
 package com.um.floodwatch.ui.review;
 
 import android.os.Bundle;
+import android.text.InputFilter;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
@@ -45,6 +47,7 @@ public final class ReviewerActivity extends AppCompatActivity {
         binding.back.setOnClickListener(v -> leave());
         binding.approve.setOnClickListener(v -> confirm(true));
         binding.reject.setOnClickListener(v -> confirm(false));
+        binding.managePublished.setOnClickListener(v -> managePublished());
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() { leave(); }
         });
@@ -69,6 +72,59 @@ public final class ReviewerActivity extends AppCompatActivity {
         FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
         return !isDestroyed() && !isFinishing() && reviewer != null
             && current != null && reviewer.getUid().equals(current.getUid());
+    }
+
+    private void managePublished() {
+        if (!active() || writing) return;
+        binding.managePublished.setEnabled(false);
+        repository.published().addOnCompleteListener(task -> {
+            if (!active()) return;
+            binding.managePublished.setEnabled(true);
+            if (!task.isSuccessful()) {
+                binding.status.setText(R.string.review_read_error);
+                return;
+            }
+            List<DocumentSnapshot> published = task.getResult();
+            if (published.isEmpty()) {
+                binding.status.setText(R.string.review_no_published);
+                return;
+            }
+            String[] labels = published.stream().map(this::row).toArray(String[]::new);
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.review_manage_published)
+                .setItems(labels, (dialog, position) -> confirmWithdrawal(published.get(position)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+        });
+    }
+
+    private void confirmWithdrawal(DocumentSnapshot report) {
+        if (!active() || writing) return;
+        EditText input = new EditText(this);
+        input.setHint(R.string.review_reason);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
+        androidx.appcompat.app.AlertDialog dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.review_withdraw)
+            .setMessage(row(report))
+            .setView(input)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.review_withdraw, null)
+            .show();
+        dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String reason = input.getText().toString().trim();
+            if (reason.length() < 20) {
+                input.setError(getString(R.string.review_invalid_reason));
+                return;
+            }
+            if (!active() || writing) return;
+            writing = true;
+            dialog.dismiss();
+            repository.withdraw(reviewer.getUid(), report.getId(), reason).addOnCompleteListener(task -> {
+                if (!active()) return;
+                writing = false;
+                binding.status.setText(task.isSuccessful() ? R.string.review_withdrawn : R.string.review_write_error);
+            });
+        });
     }
 
     private void load(boolean append) {

@@ -87,12 +87,7 @@ public final class CampusMapRepository {
     }
 
     public ListenerRegistration listenPublicReports(EventListener<QuerySnapshot> listener) {
-        // Rules require publicationStatus=PUBLISHED. Filter ACTIVE locally to keep the query bounded
-        // and compatible with the deployed policy without requiring a composite index.
-        return db.collection("public_reports")
-            .whereEqualTo("publicationStatus", "PUBLISHED")
-            .limit(100)
-            .addSnapshotListener(MetadataChanges.INCLUDE, listener);
+        return com.um.floodwatch.ui.report.PublicReportVisibility.listen(db, listener);
     }
 
     public ListenerRegistration listenOwnReports(String uid, EventListener<QuerySnapshot> listener) {

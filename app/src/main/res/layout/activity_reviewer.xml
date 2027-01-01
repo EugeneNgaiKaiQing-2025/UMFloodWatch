@@ -28,6 +28,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/refresh" style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/review_refresh" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/manage_published" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/review_manage_published" />
     </LinearLayout>
 
     <ScrollView

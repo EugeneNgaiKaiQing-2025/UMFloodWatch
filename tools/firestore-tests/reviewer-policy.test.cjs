@@ -150,6 +150,34 @@ test('only appointed reviewers can read a bounded queue and record one atomic de
     assert.equal(publicDoc.data().photoPath, undefined);
     assert.equal(publicDoc.data().userId, undefined);
     await assertFails(getDoc(doc(visitor, 'report_publication_reviews', 'approved')));
+    const voter = as('second');
+    const cast = id => setDoc(doc(voter, 'flood_reports', id, 'votes', 'second'),
+      { voteType: 'CONFIRM', createdAt: serverTimestamp() });
+    const published = doc(reviewer, 'public_reports', 'approved');
+    const alert = doc(reviewer, 'alerts', 'report_approved');
+    const withdrawal = doc(reviewer, 'report_withdrawals', 'approved');
+    await env.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      await setDoc(doc(db, 'alerts', 'report_approved'), { reportId: 'approved', isActive: true });
+      await setDoc(doc(db, 'flood_reports', 'past-lifetime'), fixture);
+      await setDoc(doc(db, 'public_reports', 'past-lifetime'), {
+        ...publicDoc.data(), publishedAt: Timestamp.fromMillis(Date.now() - 73 * 3600000),
+      });
+    });
+    await assertFails(cast('past-lifetime'));
+    await assertFails(setDoc(doc(visitor, 'public_reports', 'approved'), { publicationStatus: 'WITHDRAWN' }, { merge: true }));
+    await assertFails(setDoc(published, { publicationStatus: 'WITHDRAWN' }, { merge: true }));
+    const withdraw = writeBatch(reviewer);
+    withdraw.update(published, { publicationStatus: 'WITHDRAWN' });
+    withdraw.update(alert, { isActive: false });
+    withdraw.set(withdrawal, { reportId: 'approved', reviewerUid: 'reviewer',
+      reason: 'Remove an outdated report from the public feed', withdrawnAt: serverTimestamp() });
+    await assertSucceeds(withdraw.commit());
+    await assertFails(cast('approved'));
+    await assertFails(getDoc(doc(visitor, 'public_reports', 'approved')));
+    await assertFails(getDoc(doc(visitor, 'alerts', 'report_approved')));
+    assert((await assertSucceeds(getDoc(withdrawal))).exists());
+    assert((await assertSucceeds(getDoc(doc(reviewer, 'flood_reports', 'approved')))).exists());
     const outcomes = await Promise.allSettled([
       decision(reviewer, 'race'), decision(as('second'), 'race', { approve: false, reviewer: 'second' }),
     ]);
