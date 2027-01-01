@@ -3222,3 +3222,9 @@ Requested a private GitHub merge and DEV demo release. AI assistance prepared th
 ```
 
 **Assistance and verification** Codex updated the homepage install instructions, rebuilt the 15-FR and two-NFR evidence matrix from the existing test record, and labelled historical Windows DEV instructions and audits. The updated local links were checked. This documentation update did not create new runtime test evidence or replace the released APK.
+
+## Shared Demo acceptance documentation sync
+
+**Prompt** 那你把最新的 FR／NFR 验收结果同步到 GitHub 文档，写清楚邮箱验证已通过、NFR01 只完成了并发查询测试。开 PR 合进 main，Release 继续用同一个 APK，billing 和自动发布也保持关闭。
+
+**Assistance** Updated the requirements matrix, testing summary, and known limitations from the earlier device test records and the team's confirmation of fresh email verification. Distinguished 100 authenticated backend test identities from the separate warm UI observation on one APK instance. Added the verified offline cold-start scope. This documentation update creates no new runtime test evidence.
