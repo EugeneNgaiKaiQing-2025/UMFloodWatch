@@ -1,6 +1,6 @@
 # Requirements traceability
 
-Evidence for the shared Android Demo, including [v1.1.2](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.1.2). **Verified in Demo** means the listed scenario passed on a shared APK. **Partial** means implementation or test evidence covers part of the stated requirement. The v1.1.2 online DEMO acceptance used Wi-Fi. Earlier mobile-data results apply to the earlier build. See [test conditions and results](SHARED_DEMO_TESTING.md).
+**Verified in Demo** means the listed scenario passed on a shared APK. **Partial** means implementation or test evidence covers part of the stated requirement. The v1.1.3 acceptance covered the Visitor formal submission path and Reviewer rejection over mobile data. The v1.1.2 DEMO approval and rejection used Wi-Fi. [Current release](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.1.3) · [Test conditions and results](SHARED_DEMO_TESTING.md)
 
 | ID | Status | Evidence and remaining work |
 | --- | --- | --- |
@@ -10,9 +10,9 @@ Evidence for the shared Android Demo, including [v1.1.2](https://github.com/Euge
 | FR2.1 Interactive flood map | Partial | Map and the saved campus list opened on the shared APK, including after an offline cold start with existing app data. Earlier local checks covered GPS and marker details. Campus coordinates remain approximate. |
 | FR2.2 Travel mode filtering | Partial | Walk, Drive and Ride were each selected on the shared APK. Real-time route validation remains unverified. |
 | FR2.3 Historical hotspots and active hazards | Partial | The shared APK showed KL Gate as a historical hotspot with Unknown current status. Live active-hazard coverage and the underlying incident history still require validation. |
-| FR3.1 Incident submission | Verified in Demo | Two authorized DEMO uploads and their private photos were verified online on v1.1.2 over Wi-Fi. Earlier mobile-data testing covered the previous shared build. The v1.1.2 mobile-data workflow remains untested. |
-| FR3.2 Community verification | Partial | Local tests covered CONFIRM and CLEARED votes and duplicate prevention. An authorized Reviewer approved one DEMO and rejected another in v1.1.2. Live community vote aggregation and review of real incidents remain unverified. |
-| FR3.3 Report feed | Verified in Demo | The approved v1.1.2 DEMO was visible as an expired, labelled Public summary without private fields. The rejected one had no Public projection. A genuine incident and a second eligible UM non-owner direct access test remain unverified. |
+| FR3.1 Incident submission | Verified in Demo | On v1.1.3 a verified Visitor used the formal submission path with a synthetic photo. The backend confirmed the private photo and assessment. |
+| FR3.2 Community verification | Partial | Local tests covered CONFIRM and CLEARED votes and duplicate prevention. The appointed Reviewer viewed and rejected a private Visitor report on v1.1.3 over mobile data. Live community vote aggregation and review of genuine incidents remain unverified. |
+| FR3.3 Report feed | Verified in Demo | An approved v1.1.2 DEMO appeared as an expired, labeled summary without private fields. The rejected v1.1.3 acceptance report had no Public projection or alert. Genuine incident publication and a second eligible UM non-owner direct access test remain unverified. |
 | FR4.1 AI image assessment | Verified in Demo | Cloudflare Workers AI returned Gemma 4 UNCERTAIN for a dark synthetic photo. The owner could read the same private result across networks. Real-world classifier accuracy and wider UM validation remain unverified. |
 | FR4.2 Smart advisory | Partial | The KL Gate quick query returned the current no-active-report state and a safety caveat. Wider query coverage and usefulness to UM users remain unverified. |
 | FR4.3 Weather-based risk advisory | Partial | The shared APK displayed Open-Meteo data and the rainfall heuristic for KL Gate with source and uncertainty labels. Real-world weather-risk validation remains open. |

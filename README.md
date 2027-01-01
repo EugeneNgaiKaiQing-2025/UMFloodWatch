@@ -4,11 +4,11 @@ UM FloodWatch is a Java/XML Android app for campus flood awareness at Universiti
 
 ## Install the current Android Demo
 
-1. [Download UM-FloodWatch-1.1.2-DEMO.apk](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/download/v1.1.2/UM-FloodWatch-1.1.2-DEMO.apk) on an Android 8.0 or later device.
-2. Install the APK and open **UM FloodWatch**. The 1.1.2 online DEMO workflow passed on Wi-Fi. The same workflow over mobile data is untested for 1.1.2.
+1. [Download UM-FloodWatch-1.1.3-Visitor.apk](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/download/v1.1.3/UM-FloodWatch-1.1.3-Visitor.apk) on an Android 8.0 or later device.
+2. Install the APK and open **UM FloodWatch**. The online acceptance covered a verified Visitor submission with a private photo and an appointed Reviewer who viewed the photo and rejected the report over mobile data.
 3. Open **Reports → Public** and select **All status** to see published samples marked **TEST ONLY – Simulated incident (DEMO)** with status **EXPIRED**.
 
-The APK uses Firebase Spark and Cloudflare Workers Free. Verified UM accounts can upload photos for their own reports and view private Gemma 4 results. An appointed Reviewer can open **Profile → Review reports**, view a pending photo and manually approve or reject the report. A temporary, explicitly granted Visitor exception permits two DEMO submissions. Billing and automatic publication are disabled.
+The APK uses Firebase Spark and Cloudflare Workers Free. Verified UM and Visitor accounts can upload photos for their own formal reports and view private Gemma 4 results. An appointed UM Reviewer can open **Profile → Review reports**, view a pending photo and manually approve or reject the report. A temporary Visitor grant permits two DEMO submissions. Billing and automatic publication are disabled.
 
 ## Documentation
 

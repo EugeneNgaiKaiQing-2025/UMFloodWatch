@@ -110,7 +110,6 @@ public final class ReportIncidentFragment extends Fragment {
             if (binding.waterLevelLayout.getVisibility() == View.GONE) binding.waterLevelInput.setText("");
         });
         binding.submitReport.setOnClickListener(v -> submit());
-        binding.demoReport.setVisibility(LocalAssessmentClient.sharedEnabled() ? View.VISIBLE : View.GONE);
         if (state != null) {
             selectedZoneId = state.getString(STATE_ZONE);
             binding.typeInput.setText(state.getString(STATE_TYPE, "FLOOD"), false);
@@ -135,6 +134,7 @@ public final class ReportIncidentFragment extends Fragment {
 
     private void updateEligibility(FirebaseUser user) {
         visitorDemoUid = null;
+        binding.demoReport.setVisibility(View.GONE);
         binding.demoReport.setEnabled(!submitting);
         if (user == null || user.isAnonymous()) {
             binding.eligibilityMessage.setText(R.string.report_not_signed_in);
@@ -142,27 +142,31 @@ public final class ReportIncidentFragment extends Fragment {
         } else if (!user.isEmailVerified()) {
             binding.eligibilityMessage.setText(R.string.report_email_unverified);
             binding.submitReport.setEnabled(false);
-        } else if (!AccountClassification.hasVerifiedUmIdentity(
-            user.getEmail(), user.isEmailVerified(), user.isAnonymous())) {
+        } else if (!LocalAssessmentClient.sharedEnabled() && !isUm(user)) {
             binding.eligibilityMessage.setText(R.string.report_um_member_required);
             binding.submitReport.setEnabled(false);
-            if (LocalAssessmentClient.sharedEnabled()) {
+        } else {
+            binding.eligibilityMessage.setText(R.string.report_privacy_note);
+            binding.submitReport.setEnabled(!submitting);
+            if (LocalAssessmentClient.sharedEnabled() && isUm(user)) {
+                binding.demoReport.setVisibility(View.VISIBLE);
+            } else if (LocalAssessmentClient.sharedEnabled()) {
                 FragmentReportIncidentBinding view = binding;
                 String uid = user.getUid();
                 repository.hasVisitorDemoGrant(uid).addOnSuccessListener(allowed -> {
                     FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
                     if (!allowed || binding != view || current == null || !uid.equals(current.getUid())) return;
                     visitorDemoUid = uid;
-                    view.demoReport.setChecked(true);
-                    view.demoReport.setEnabled(false);
+                    view.demoReport.setVisibility(View.VISIBLE);
+                    view.demoReport.setEnabled(!submitting);
                     view.eligibilityMessage.setText(R.string.report_visitor_demo_granted);
-                    view.submitReport.setEnabled(!submitting);
                 });
             }
-        } else {
-            binding.eligibilityMessage.setText(R.string.report_privacy_note);
-            binding.submitReport.setEnabled(true);
         }
+    }
+
+    private boolean isUm(FirebaseUser user) {
+        return AccountClassification.hasVerifiedUmIdentity(user.getEmail(), user.isEmailVerified(), user.isAnonymous());
     }
 
     private void loadZones() {
@@ -271,8 +275,8 @@ public final class ReportIncidentFragment extends Fragment {
     private void submit() {
         if (submitting) { binding.submissionMessage.setText(R.string.report_duplicate_in_progress); return; }
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        boolean visitor = user != null && user.getUid().equals(visitorDemoUid);
-        if (user == null || (!visitor && !ReportPolicy.canSubmit(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail()))) {
+        if (user == null || !ReportPolicy.canSubmit(true, user.isAnonymous(), user.isEmailVerified())
+                || (!LocalAssessmentClient.sharedEnabled() && !isUm(user))) {
             updateEligibility(user);
             return;
         }
@@ -284,7 +288,9 @@ public final class ReportIncidentFragment extends Fragment {
         String type = binding.typeInput.getText().toString();
         String severity = binding.severityInput.getText().toString();
         String description = binding.descriptionInput.getText() == null ? "" : binding.descriptionInput.getText().toString();
-        boolean demo = visitor || (LocalAssessmentClient.sharedEnabled() && binding.demoReport.isChecked());
+        boolean visitorDemo = user.getUid().equals(visitorDemoUid);
+        boolean demo = LocalAssessmentClient.sharedEnabled() && (isUm(user) || visitorDemo)
+            && binding.demoReport.isChecked();
         String waterText = binding.waterLevelInput.getText() == null ? "" : binding.waterLevelInput.getText().toString().trim();
         String error = ReportPolicy.validate(selectedZoneId, type, severity, description, waterText, selectedPhoto != null);
         if (error != null) { binding.submissionMessage.setText(error); return; }
@@ -295,7 +301,7 @@ public final class ReportIncidentFragment extends Fragment {
         Uri image = selectedPhoto;
         submitting = true;
         setLoading(true);
-        if (visitor) {
+        if (demo && visitorDemo) {
             repository.nextVisitorDemoSlot(uid).addOnCompleteListener(task -> {
                 if (binding == null) return;
                 if (task.isSuccessful() && task.getResult() != null) {
@@ -310,6 +316,7 @@ public final class ReportIncidentFragment extends Fragment {
             });
             return;
         }
+        if (pendingReportId != null && pendingReportId.startsWith("vd-")) pendingReportId = null;
         repository.findRecentMine(uid).addOnSuccessListener(snapshot -> {
             long cutoff = System.currentTimeMillis() - 5L * 60L * 1000L;
             for (DocumentSnapshot document : snapshot.getDocuments()) {
@@ -353,7 +360,7 @@ public final class ReportIncidentFragment extends Fragment {
                         });
                         clearPhoto();
                         binding.descriptionInput.setText("");
-                        binding.demoReport.setChecked(visitorDemoUid != null);
+                        binding.demoReport.setChecked(false);
                         binding.waterLevelInput.setText("");
                         ((NavigationHost) requireActivity()).openDestination(WorkspaceDestination.REPORTS);
                     }).addOnFailureListener(failure -> {
@@ -377,7 +384,7 @@ public final class ReportIncidentFragment extends Fragment {
         binding.submitReport.setEnabled(!loading);
         binding.cameraButton.setEnabled(!loading);
         binding.galleryButton.setEnabled(!loading);
-        binding.demoReport.setEnabled(!loading && visitorDemoUid == null);
+        binding.demoReport.setEnabled(!loading);
     }
 
     @Override public void onSaveInstanceState(@NonNull Bundle state) {

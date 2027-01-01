@@ -3286,3 +3286,25 @@ Requested a private GitHub merge and DEV demo release. AI assistance prepared th
 **Prompt** 那你帮我把能重建这个 1.1.2 APK 的源码、Worker 和 Firestore 规则同步到 GitHub，更新 README 和验收记录，写清楚这次是 Wi-Fi 通过、移动数据还没测。开 PR 合进 main，Release 继续用同一个 APK，不上传密钥或测试账号资料，billing 和自动发布保持关闭。
 
 **Assistance and verification** Prepared the released Android source, Worker, Firestore rules and acceptance documentation. Reran the full Android build and JVM tests with local configuration. The rebuilt APK matched the published SHA-256. The Worker passed 27 local tests and a dry-run bundle, the Firestore emulator reviewer test passed, and the rules matched production. The release asset and deployed services were untouched.
+
+## Verified Visitor formal reporting
+
+**Prompt** 那就选第二个，让所有已验证的 Visitor 也能提交正式报告和照片，还是由 Reviewer 手动审核。可以更新 APK，但最后只用一个版本，验收通过再更新 Release，不开 billing，也不要自动发布。
+
+**Assistance and verification** Updated the shared Android reporting entry point, Firestore rules and Worker ownership checks for verified Visitor formal submissions. The two-slot Visitor DEMO grant, UM voting policy and explicit Reviewer publication remain separate from formal submission. The isolated Firestore suite verified a Visitor could submit a formal report and the appointed Reviewer could approve it. The suite also verified that unverified accounts, forged owners and unauthorized review actions were denied. All 28 Worker tests passed, including the Visitor owner upload, private analysis and Reviewer photo retrieval.
+
+**Candidate and deployment** Built both Android Debug variants and ran both JVM test tasks. The 1.1.3 candidate uses the previous signing certificate and installed over 1.1.2 in the Android emulator. The existing verified Visitor session opened the submission form. With explicit approval, deployed Firestore rules and the existing Free Worker. The live Worker health check confirmed uploads enabled, automatic publication disabled and anonymous photo access denied. Live end-to-end Visitor formal reporting remains pending. The published 1.1.2 APK remains the Release asset.
+
+## Private Visitor acceptance with a synthetic photo
+
+**Prompt** 那现在没有真实事件，我的 Visitor 两个 DEMO 名额也用完了。你能不能带我用同一个 1.1.3 APK 和合成图验收 Visitor 正式上报、私有照片和 Reviewer 审核？测试记录不要当真实事件发布，验收通过再更新 Release，还是不开 billing、不自动发布。
+
+**Assistance and verification** Added a server rule for descriptions prefixed with `QA-113 `. The existing formal report and photo workflows still accept these reports, and Reviewer can privately reject them. Firestore denies an approval or a public projection, and the local CLI reviewer rejects the same marker. The Firestore emulator verified the submit, denied-approval and permitted-rejection sequence. The user authorized deploying the rule. Firebase reported a successful deployment. The original signed 1.1.3 candidate hash was verified. Live submission and rejection require the participants' app actions.
+
+**Live acceptance and release** The user's screenshots showed the Visitor formal submission and private photo analysis. With explicit approval, applied the acceptance prefix to that KK2 report and preserved the original description and photo reference. Verified a private photo key and completed Gemma 4 analysis. The user confirmed the appointed Reviewer viewed the photo and rejected the report over mobile data. Verified the rejection and reason in the private audit, the absence of the Public projection and alert, and disabled automatic publication. Published the accepted APK as the sole asset of GitHub Release v1.1.3. The downloaded asset and GitHub digest matched the local candidate. The release tag points to the existing main snapshot.
+
+## v1.1.3 source and acceptance documentation sync
+
+**Prompt** 那你帮我把能重建 1.1.3 APK 的源码、Worker 和 Firestore 规则同步到 GitHub，更新 README 和验收记录，写清楚 Visitor 上报、私有照片和 Reviewer 移动数据拒绝都已通过。开 PR 合进 main，Release 保留同一个 APK，不上传密钥或测试账号资料，不开 billing、不自动发布。
+
+**Assistance and verification** Updated the release documentation and prepared the Android, Worker and Firestore sources for main. Reran both Android Debug builds and 54 JVM tests per flavor. The rebuilt APK matched 1,175 of 1,176 ZIP entries and the remaining DEX disassembly matched after excluding input filenames. The 28 Worker tests, Wrangler dry run and isolated Reviewer policy test passed. The tracked Firestore rules matched production and live Worker health reported automatic publication disabled. The original published APK remains the installable artifact.

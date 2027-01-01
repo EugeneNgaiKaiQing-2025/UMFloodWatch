@@ -1,14 +1,14 @@
 # UM FloodWatch shared Demo
 
-Download `UM-FloodWatch-1.1.2-DEMO.apk` from the [v1.1.2 release](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.1.2). Open the file on Android to install or update **UM FloodWatch**. Firebase and Cloudflare are configured in the distributed APK. The release acceptance run used Wi-Fi for upload and review. The 1.1.2 mobile-data workflow remains untested.
+Open `UM-FloodWatch-1.1.3-Visitor.apk` on Android to install or update **UM FloodWatch**. Firebase and Cloudflare are configured in the distributed APK. The v1.1.3 acceptance covered Visitor submission, private photo upload and Reviewer rejection over mobile data. [v1.1.3 release](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.1.3)
 
 - Open **Reports → Public → All status** for the expired, manually approved **TEST ONLY – Simulated incident (DEMO)** summaries.
-- Use an account with a verified UM email for photo upload and private Gemma 4 results. Mark synthetic uploads **DEMO only · simulated incident**. The service retains photos and results for 24 hours. A designated verified Visitor can upload up to two DEMO reports if given a temporary grant.
+- Use a verified email/password account for formal reports with private photos and Gemma 4 results. For synthetic examples, use **DEMO only · simulated incident**. A designated Visitor can upload up to two DEMO reports with a temporary grant. The service retains photos and results for 24 hours.
 - The appointed Reviewer opens **Profile → Review reports** to view the private photo, enter a reason and choose **Approve expired DEMO** or **Reject report**. An approval produces an expired public summary without a map marker or alert. A rejection stays private.
 
 ## Rebuild this Demo
 
-Use the v1.1.2 source on the default branch, JBR/JDK 21, Android SDK 35, and the included Gradle wrapper. Obtain the authorized Firebase Android client configuration for application ID `com.um.floodwatch` from the project maintainer and save it locally as `app/google-services.json`. Git ignores this file. Set `ANDROID_HOME` or configure the SDK in Android Studio. The generated source archives on the v1.1.2 APK release reflect the earlier tag snapshot.
+Use the v1.1.3 source on `main`, JBR/JDK 21, Android SDK 35, and the included Gradle wrapper. The GitHub-generated archives on the APK release reflect an earlier source snapshot. Obtain the authorized Firebase Android client configuration for application ID `com.um.floodwatch` from the project maintainer and save it locally as `app/google-services.json`. Git ignores this file. Set `ANDROID_HOME` or configure the SDK in Android Studio.
 
 On Windows, run:
 
@@ -18,7 +18,7 @@ On Windows, run:
 
 The build output is `app/build/outputs/apk/production/debug/app-production-debug.apk`. On macOS or Linux, use `./gradlew` with the same task and property. For identical distribution bytes, use the release asset. The local Android debug signing key can vary by machine, so a local build can require a separate installation. The original signing key is kept outside Git.
 
-The release APK SHA-256 is `962fa9c7cce5f3a814233e27c6827f954193a574653f2eb87f3a804d8bbba88f`.
+The release APK SHA-256 is `79ab1ea6001a2fdd1a9e3f7bfbf58514f5b2edee32806ac2b8ec2fe53f07ae70`.
 
 ## Backend and verification
 

@@ -438,7 +438,7 @@ public final class ReportsFragment extends Fragment {
             else binding.feedMessage.setText("");
         }
         if (visible.isEmpty() && !source.isEmpty()) binding.feedMessage.setText(R.string.report_empty_public);
-        boolean canVote = user != null && ReportPolicy.canSubmit(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail());
+        boolean canVote = user != null && ReportPolicy.canVote(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail());
         adapter.submit(visible, user == null ? null : user.getUid(), canVote && !showingMine);
     }
 
@@ -480,7 +480,7 @@ public final class ReportsFragment extends Fragment {
     private void showDetails(ReportListItem item) {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         String localVote = user == null ? "Not signed in" : getVoteStore().getString(user.getUid() + "_" + item.id, "Not recorded on this device");
-        if (item.publicProjection && user != null && ReportPolicy.canSubmit(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail())) {
+        if (item.publicProjection && user != null && ReportPolicy.canVote(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail())) {
             repository.loadOwnVote(item.id, user.getUid()).addOnSuccessListener(vote -> {
                 if (vote != null && vote.voteType != null) {
                     getVoteStore().edit().putString(user.getUid() + "_" + item.id, vote.voteType).apply();
@@ -585,7 +585,7 @@ public final class ReportsFragment extends Fragment {
             binding.feedMessage.setText(R.string.report_not_signed_in);
             return;
         }
-        if (!ReportPolicy.canSubmit(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail())) {
+        if (!ReportPolicy.canVote(true, user.isAnonymous(), user.isEmailVerified(), user.getEmail())) {
             binding.feedMessage.setText(user.isEmailVerified()
                 ? R.string.report_um_member_required : R.string.report_email_unverified);
             return;

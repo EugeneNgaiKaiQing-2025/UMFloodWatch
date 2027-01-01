@@ -26,6 +26,7 @@ function publicFields(report, id, now = Date.now(), demo = false) {
     throw new Error('The source must be a valid active report less than 24 hours old.');
   }
   const description = readString(report, 'description') || '';
+  if (/^QA-113 /i.test(description)) throw new Error('Private acceptance reports can only be rejected in the Reviewer app.');
   const isTest = report.fields?.isSyntheticDemo?.booleanValue === true
       || /\b(staging|synthetic|demo|simulated|test)\b/i.test(description);
   if (isTest !== demo || report.name !== `${database}/documents/flood_reports/${id}`) {

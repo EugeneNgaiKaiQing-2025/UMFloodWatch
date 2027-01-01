@@ -10,7 +10,11 @@ public final class ReportPolicy {
 
     private ReportPolicy() {}
 
-    public static boolean canSubmit(boolean signedIn, boolean anonymous, boolean emailVerified, String email) {
+    public static boolean canSubmit(boolean signedIn, boolean anonymous, boolean emailVerified) {
+        return signedIn && !anonymous && emailVerified;
+    }
+
+    public static boolean canVote(boolean signedIn, boolean anonymous, boolean emailVerified, String email) {
         return signedIn && AccountClassification.hasVerifiedUmIdentity(email, emailVerified, anonymous);
     }
 

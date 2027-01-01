@@ -89,27 +89,45 @@ test('only appointed reviewers can read a bounded queue and record one atomic de
     await assertFails(decision(reviewer, 'demo'));
     await assertFails(decision(reviewer, 'self', { approve: false }));
     await assertFails(decision(reviewer, 'stale', { approve: false }));
-    const createDemo = (db, uid, id, demo = true) => setDoc(doc(db, 'flood_reports', id), {
-      ...fixture, userId: uid, isSyntheticDemo: demo, description: 'TEST ONLY – synthetic acceptance',
+    const submit = (db, uid, id, demo = true, description = demo ? 'TEST ONLY – synthetic acceptance' : fixture.description) => setDoc(doc(db, 'flood_reports', id), {
+      ...fixture, userId: uid, isSyntheticDemo: demo,
+      description,
       location: new GeoPoint(3.12, 101.65), photoPath: 'reports/' + uid + '/' + id + '/photo.jpg',
       aiSummary: null, aiSeverity: null, estimatedWaterLevelCm: null, verificationStatus: 'PENDING',
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
-    await assertFails(createDemo(visitor, 'visitor', 'visitor-demo'));
-    await assertFails(createDemo(visitor, 'visitor', 'visitor-real', false));
-    await assertFails(createDemo(as('expired-guest', 'example.com'), 'expired-guest', 'vd-expired-guest-1'));
+    await assertFails(submit(visitor, 'visitor', 'visitor-demo'));
+    await assertSucceeds(submit(visitor, 'visitor', 'visitor-real', false));
+    await assertFails(submit(visitor, 'reporter', 'visitor-forged-owner', false));
+    await assertFails(setDoc(doc(visitor, 'flood_reports', 'visitor-real', 'votes', 'visitor'),
+      { voteType: 'CONFIRM', createdAt: serverTimestamp() }));
+    await assertFails(getDoc(doc(reporter, 'flood_reports', 'visitor-real')));
+    await assertFails(getDoc(doc(visitor, 'public_reports', 'visitor-real')));
+    const visitorReport = await assertSucceeds(getDoc(doc(reviewer, 'flood_reports', 'visitor-real')));
+    await assertFails(decision(visitor, 'visitor-real', { reviewer: 'visitor', createdAt: visitorReport.data().createdAt }));
+    await assertSucceeds(decision(reviewer, 'visitor-real', { createdAt: visitorReport.data().createdAt }));
+    await assertSucceeds(submit(visitor, 'visitor', 'visitor-qa', false, 'QA-113 合成验收，仅供拒绝'));
+    const qaReport = await assertSucceeds(getDoc(doc(reviewer, 'flood_reports', 'visitor-qa')));
+    await assertFails(decision(reviewer, 'visitor-qa', { createdAt: qaReport.data().createdAt }));
+    await assertSucceeds(decision(reviewer, 'visitor-qa', { approve: false }));
+    await assertFails(getDoc(doc(visitor, 'public_reports', 'visitor-qa')));
+    const unverified = env.authenticatedContext('unverified-visitor', {
+      email: 'unverified@example.com', email_verified: false, firebase: { sign_in_provider: 'password' },
+    }).firestore();
+    await assertFails(submit(unverified, 'unverified-visitor', 'unverified-report', false));
+    await assertFails(submit(as('expired-guest', 'example.com'), 'expired-guest', 'vd-expired-guest-1'));
     const demoGuest = as('demo-guest', 'example.com');
     const available = await assertSucceeds(getDoc(doc(demoGuest, 'flood_reports', 'vd-demo-guest-1')));
     assert(!available.exists());
-    await assertFails(createDemo(reporter, 'reporter', 'vd-demo-guest-1'));
-    await assertFails(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-1', false));
-    await assertSucceeds(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-1'));
-    await assertSucceeds(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-2'));
-    await assertFails(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-3'));
-    await assertFails(createDemo(demoGuest, 'demo-guest', 'vd-demo-guest-1'));
+    await assertFails(submit(reporter, 'reporter', 'vd-demo-guest-1'));
+    await assertFails(submit(demoGuest, 'demo-guest', 'vd-demo-guest-1', false));
+    await assertSucceeds(submit(demoGuest, 'demo-guest', 'vd-demo-guest-1'));
+    await assertSucceeds(submit(demoGuest, 'demo-guest', 'vd-demo-guest-2'));
+    await assertFails(submit(demoGuest, 'demo-guest', 'vd-demo-guest-3'));
+    await assertFails(submit(demoGuest, 'demo-guest', 'vd-demo-guest-1'));
     await assertFails(getDoc(doc(demoGuest, 'flood_reports', 'approved')));
-    await assertSucceeds(createDemo(reporter, 'reporter', 'demo-approve'));
-    await assertSucceeds(createDemo(reporter, 'reporter', 'demo-reject'));
+    await assertSucceeds(submit(reporter, 'reporter', 'demo-approve'));
+    await assertSucceeds(submit(reporter, 'reporter', 'demo-reject'));
     const demoDoc = await getDoc(doc(reviewer, 'flood_reports', 'demo-approve'));
     const demoOptions = { demo: true, createdAt: demoDoc.data().createdAt };
     await assertFails(decision(reviewer, 'demo-approve', { createdAt: demoOptions.createdAt }));
