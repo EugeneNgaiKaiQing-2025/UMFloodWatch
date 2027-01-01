@@ -36,7 +36,7 @@ The signed 1.1.4 APK passed the UI test with a separate instrumentation APK and 
 
 ### v1.1.4 source rebuild
 
-Both Android Debug variants and both JVM test suites passed. All 1,176 ZIP entries matched the released APK, including their compressed payloads. The ZIP entry order differed, so the rebuilt and distributed APKs have different whole-file hashes. The release download is the exact file used for acceptance.
+Both Android Debug variants and both JVM test suites passed. A fresh build matched all 1,176 ZIP entries by name and compressed payload, with a different ZIP order and whole-file hash. Replaying the original three-build sequence then matched the Release APK byte for byte, including SHA-256 `414f37bd0f85fc7945a334898ced11b1e1ff114ea25426ec1ce31d0277d87ce2`. The Release download is the exact file used for acceptance. [Verified Windows rebuild procedure](SHARED_DEMO.md#reproduce-the-v114-release-byte-for-byte-on-windows)
 
 The 28 Worker tests and Wrangler dry run passed. The production rules matched the checked-in rules, and the Public composite index was ready.
 
