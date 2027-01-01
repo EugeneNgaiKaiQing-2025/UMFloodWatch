@@ -3342,3 +3342,11 @@ Requested a private GitHub merge and DEV demo release. AI assistance prepared th
 **Prompt** 那你帮我把 1.1.4 的 Android 源码、Worker、Firestore 规则和索引同步到 GitHub，更新 README、重建说明和验收记录，注明 Reviewer 撤下和 72 小时过期是在隔离环境通过的。开 PR 合进 main，Release 保留同一个 APK，不上传密钥或测试账号资料，不开 billing、不自动发布。
 
 **Verification** Reran both Android Debug builds and both JVM test suites. All 1,176 APK ZIP entries and their compressed payloads matched the original artifact, with different entry ordering and whole-file hash. The Worker passed 28 tests and a Wrangler dry run. The checked-in Firestore rules matched the live rules, the required index was READY and automatic publication was disabled. The published asset digest remained unchanged.
+
+## v1.1.4 exact rebuild documentation
+
+**Prompts** 那你帮我查一下为什么 1.1.4 重建出来的 ZIP 条目顺序不同，能不能像 1.1.3 那样从 main 重建出 SHA-256 完全一样的 APK？Release 继续用原文件，不开 billing、不自动发布。
+
+那你帮我把 1.1.4 逐字节重建的步骤和验证过的 SHA-256 更新到 GitHub 的重建说明，开 PR 合进 main。Release 保留原 APK，不上传密钥，不开 billing，也不要自动发布。
+
+**Assistance and verification** Documented the three-build sequence and the standalone intermediate source patch. Ran both Windows command blocks from the guide verbatim in a new worktree. Both Debug variants and both JVM test suites passed. The resulting production APK matched the GitHub Release download byte for byte with SHA-256 `414f37bd0f85fc7945a334898ced11b1e1ff114ea25426ec1ce31d0277d87ce2`. Android signature verification passed on the earlier byte-identical rebuild. The procedure was verified with the original local signing and Firebase client configuration on Windows. Byte equality on other operating systems or with other signing inputs has not been verified.

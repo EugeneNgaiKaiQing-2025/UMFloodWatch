@@ -1,0 +1,67 @@
+diff --git a/app/src/main/java/com/um/floodwatch/ui/map/CampusMapRepository.java b/app/src/main/java/com/um/floodwatch/ui/map/CampusMapRepository.java
+index 763302a..4a06445 100644
+--- a/app/src/main/java/com/um/floodwatch/ui/map/CampusMapRepository.java
++++ b/app/src/main/java/com/um/floodwatch/ui/map/CampusMapRepository.java
+@@ -87,7 +87,10 @@ public final class CampusMapRepository {
+     }
+
+     public ListenerRegistration listenPublicReports(EventListener<QuerySnapshot> listener) {
+-        return com.um.floodwatch.ui.report.PublicReportVisibility.listen(db, listener);
++        // Rules require publicationStatus=PUBLISHED. Filter ACTIVE locally to keep the query bounded
++        // and compatible with the deployed policy without requiring a composite index.
++        return com.um.floodwatch.ui.report.PublicReportVisibility.listen(db.collection("public_reports")
++            .whereEqualTo("publicationStatus", "PUBLISHED").limit(100), listener);
+     }
+
+     public ListenerRegistration listenOwnReports(String uid, EventListener<QuerySnapshot> listener) {
+diff --git a/app/src/main/java/com/um/floodwatch/ui/report/PublicReportVisibility.java b/app/src/main/java/com/um/floodwatch/ui/report/PublicReportVisibility.java
+index 4b7fd9c..11f2979 100644
+--- a/app/src/main/java/com/um/floodwatch/ui/report/PublicReportVisibility.java
++++ b/app/src/main/java/com/um/floodwatch/ui/report/PublicReportVisibility.java
+@@ -5,7 +5,6 @@ import android.os.Looper;
+ import com.google.firebase.Timestamp;
+ import com.google.firebase.firestore.DocumentSnapshot;
+ import com.google.firebase.firestore.EventListener;
+-import com.google.firebase.firestore.FirebaseFirestore;
+ import com.google.firebase.firestore.ListenerRegistration;
+ import com.google.firebase.firestore.Query;
+ import com.google.firebase.firestore.QuerySnapshot;
+@@ -28,9 +27,7 @@ public final class PublicReportVisibility {
+         return published == null ? 0 : published.toDate().getTime() + LIFETIME_MS;
+     }
+
+-    public static ListenerRegistration listen(FirebaseFirestore db, EventListener<QuerySnapshot> listener) {
+-        Query query = db.collection("public_reports").whereEqualTo("publicationStatus", "PUBLISHED")
+-            .orderBy("publishedAt", Query.Direction.DESCENDING).limit(100);
++    public static ListenerRegistration listen(Query query, EventListener<QuerySnapshot> listener) {
+         Handler handler = new Handler(Looper.getMainLooper());
+         final class Expiry implements Runnable {
+             QuerySnapshot snapshot;
+diff --git a/app/src/main/java/com/um/floodwatch/ui/report/ReportRepository.java b/app/src/main/java/com/um/floodwatch/ui/report/ReportRepository.java
+index a965851..7717233 100644
+--- a/app/src/main/java/com/um/floodwatch/ui/report/ReportRepository.java
++++ b/app/src/main/java/com/um/floodwatch/ui/report/ReportRepository.java
+@@ -18,7 +18,8 @@ public final class ReportRepository {
+     private final FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+     public ListenerRegistration listenPublic(EventListener<QuerySnapshot> listener) {
+-        return PublicReportVisibility.listen(db, listener);
++        return PublicReportVisibility.listen(db.collection("public_reports")
++            .whereEqualTo("publicationStatus", "PUBLISHED").limit(100), listener);
+     }
+
+     public com.google.android.gms.tasks.Task<QuerySnapshot> findRecentMine(String uid) {
+diff --git a/app/src/main/java/com/um/floodwatch/ui/review/ReviewerRepository.java b/app/src/main/java/com/um/floodwatch/ui/review/ReviewerRepository.java
+index d557611..234aa5b 100644
+--- a/app/src/main/java/com/um/floodwatch/ui/review/ReviewerRepository.java
++++ b/app/src/main/java/com/um/floodwatch/ui/review/ReviewerRepository.java
+@@ -42,8 +42,7 @@ public final class ReviewerRepository {
+
+     Task<List<DocumentSnapshot>> published() {
+         return db.collection("public_reports").whereEqualTo("publicationStatus", "PUBLISHED")
+-            .orderBy("publishedAt", Query.Direction.DESCENDING).limit(100)
+-            .get(Source.SERVER).onSuccessTask(snapshot -> Tasks.forResult(snapshot.getDocuments()));
++            .limit(100).get(Source.SERVER).onSuccessTask(snapshot -> Tasks.forResult(snapshot.getDocuments()));
+     }
+
+     Task<Void> withdraw(String uid, String id, String reason) {
