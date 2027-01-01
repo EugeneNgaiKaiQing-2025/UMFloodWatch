@@ -4,18 +4,18 @@ UM FloodWatch is a Java/XML Android app for campus flood awareness at Universiti
 
 ## Install the current Android Demo
 
-1. [Download UM-FloodWatch-Private-Staging.apk](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/download/v1.0.0-shared-demo/UM-FloodWatch-Private-Staging.apk) on an Android 8.0 or later device.
-2. Open the downloaded APK, install it, and open **UM FloodWatch** while connected to Wi-Fi or mobile data.
-3. Open **Reports → Public** and select **All status** to see the expired KK1 simulation. The entry is marked **TEST ONLY – Simulated incident (DEMO)**.
+1. [Download UM-FloodWatch-1.1.2-DEMO.apk](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/download/v1.1.2/UM-FloodWatch-1.1.2-DEMO.apk) on an Android 8.0 or later device.
+2. Install the APK and open **UM FloodWatch**. The 1.1.2 online DEMO workflow passed on Wi-Fi. The same workflow over mobile data is untested for 1.1.2.
+3. Open **Reports → Public** and select **All status** to see published samples marked **TEST ONLY – Simulated incident (DEMO)** with status **EXPIRED**.
 
-The APK connects to the shared Firebase Spark and Cloudflare Workers Free services. Photo upload and private Gemma 4 analysis are available to designated verified UM test accounts. An authorized reviewer explicitly approves publication of a public summary.
+The APK uses Firebase Spark and Cloudflare Workers Free. Verified UM accounts can upload photos for their own reports and view private Gemma 4 results. An appointed Reviewer can open **Profile → Review reports**, view a pending photo and manually approve or reject the report. A temporary, explicitly granted Visitor exception permits two DEMO submissions. Billing and automatic publication are disabled.
 
 ## Documentation
 
 - [Demo installation, recording and source rebuild](docs/SHARED_DEMO.md)
 - [FR and NFR verification by requirement](docs/REQUIREMENTS_TRACEABILITY.md)
 - [Test results for the released APK](docs/SHARED_DEMO_TESTING.md)
-- [Cloudflare Worker](tools/shared-demo-worker/README.md) and [manual review tool](tools/shared-demo-review/README.md)
+- [Reviewer workflow](docs/REVIEWER_APP_HANDOFF.md), [Cloudflare Worker](tools/shared-demo-worker/README.md) and [Firestore rules](docs/firebase/production.rules)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md) and [documentation index](docs/README.md)
 
 ## Local DEV and project history

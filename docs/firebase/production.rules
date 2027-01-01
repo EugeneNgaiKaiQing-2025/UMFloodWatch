@@ -18,6 +18,72 @@ service cloud.firestore {
       return request.query.limit is int && request.query.limit > 0 && request.query.limit <= 100;
     }
 
+    function verifiedUm() {
+      return verifiedUser() && request.auth.token.email is string
+        && request.auth.token.email.lower().matches('[^@]+@(siswa[.]um[.]edu[.]my|um[.]edu[.]my)');
+    }
+
+    function reviewer() {
+      return verifiedUm() && get(/databases/$(database)/documents/reviewer_roles/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function demoReport(report) {
+      return report.get('isSyntheticDemo', false) == true;
+    }
+
+    function visitorDemoSlot(reportId) {
+      let grant = /databases/$(database)/documents/visitor_demo_uploaders/$(request.auth.uid);
+      return verifiedUser()
+        && reportId in ['vd-' + request.auth.uid + '-1', 'vd-' + request.auth.uid + '-2']
+        && exists(grant) && get(grant).data.expiresAt > request.time;
+    }
+
+    function reviewable(report) {
+      return report.userId != request.auth.uid && report.status == 'ACTIVE'
+        && report.createdAt is timestamp && report.createdAt <= request.time
+        && report.createdAt > request.time - duration.value(24, 'h')
+        && report.description is string
+        && (demoReport(report)
+          || !report.description.matches('(?is).*\\b(staging|synthetic|demo|simulated|test)\\b.*'));
+    }
+
+    function decisionValid(reportId, d) {
+      let source = /databases/$(database)/documents/flood_reports/$(reportId);
+      let projection = /databases/$(database)/documents/public_reports/$(reportId);
+      let fields = ['reportId', 'decision', 'reason', 'reviewerUid', 'reviewedAt', 'sourceUrl'];
+      let report = get(source).data;
+      return reviewer() && reviewable(report) && !exists(projection)
+        && d.keys().hasAll(fields) && d.keys().hasOnly(fields)
+        && d.reportId == reportId && d.reviewerUid == request.auth.uid && d.reviewedAt == request.time
+        && d.reason is string && d.reason.size() >= 20 && d.reason.size() <= 500
+        && ((d.decision == 'APPROVED' && existsAfter(projection)
+              && ((demoReport(report) && d.sourceUrl == '')
+                || (!demoReport(report) && d.sourceUrl is string && d.sourceUrl.size() <= 2000
+                  && d.sourceUrl.matches('https://[^/@ ?#]+[^ ]*'))))
+          || (d.decision == 'REJECTED' && d.sourceUrl == '' && !existsAfter(projection)));
+    }
+
+    function projectionValid(reportId, d) {
+      let review = /databases/$(database)/documents/report_publication_reviews/$(reportId);
+      let report = get(/databases/$(database)/documents/flood_reports/$(reportId)).data;
+      let fields = ['zoneId', 'incidentType', 'reportedSeverity', 'createdAt', 'publishedAt', 'status',
+        'publicationStatus', 'publicationMode', 'communityStatus', 'confirmCount', 'clearedCount'];
+      let demo = demoReport(report);
+      return reviewer() && !exists(review)
+        && getAfter(review).data.decision == 'APPROVED'
+        && getAfter(review).data.reviewerUid == request.auth.uid
+        && d.keys().hasAll(fields)
+        && ((demo && d.keys().hasOnly(fields.concat(['isSyntheticDemo', 'syntheticLabel']))
+              && d.isSyntheticDemo == true && d.syntheticLabel == 'TEST ONLY – Simulated incident (DEMO)'
+              && d.status == 'EXPIRED' && d.publicationMode == 'SYNTHETIC_DEMO' && d.communityStatus == 'EXPIRED')
+          || (!demo && d.keys().hasOnly(fields) && d.status == 'ACTIVE'
+              && d.publicationMode == 'MANUAL_REVIEW' && d.communityStatus == 'UNVERIFIED'))
+        && d.zoneId == report.zoneId && d.incidentType == report.incidentType
+        && d.reportedSeverity == report.reportedSeverity && d.createdAt == report.createdAt
+        && d.publishedAt == request.time && d.publicationStatus == 'PUBLISHED'
+        && d.confirmCount is int && d.confirmCount == 0 && d.clearedCount is int && d.clearedCount == 0;
+    }
+
     function zoneIdValid(id) {
       return id is string && id.matches('[A-Za-z0-9_-]{1,128}')
         && exists(/databases/$(database)/documents/campus_zones/$(id));
@@ -46,7 +112,8 @@ service cloud.firestore {
       let keys = ['userId', 'zoneId', 'incidentType', 'description', 'location',
         'photoPath', 'reportedSeverity', 'estimatedWaterLevelCm', 'aiSeverity',
         'aiSummary', 'verificationStatus', 'status', 'createdAt', 'updatedAt'];
-      return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+      return d.keys().hasAll(keys) && d.keys().hasOnly(keys.concat(['isSyntheticDemo']))
+        && d.get('isSyntheticDemo', false) is bool
         && d.userId == request.auth.uid
         && zoneIdValid(d.zoneId)
         && d.incidentType in ['FLOOD', 'BLOCKED_ROAD', 'FALLEN_TREE']
@@ -86,12 +153,15 @@ service cloud.firestore {
     }
 
     match /flood_reports/{reportId} {
-      allow get: if verifiedUser() && resource.data.userId == request.auth.uid;
-      allow list: if verifiedUser() && boundedQuery() && resource.data.userId == request.auth.uid;
-      allow create: if verifiedUser() && reportValid(request.resource.data, reportId);
+      allow get: if visitorDemoSlot(reportId)
+        || (verifiedUser() && resource.data.userId == request.auth.uid) || reviewer();
+      allow list: if boundedQuery() && ((verifiedUser() && resource.data.userId == request.auth.uid) || reviewer());
+      allow create: if ((verifiedUm() && !reportId.matches('vd-.*'))
+          || (visitorDemoSlot(reportId) && demoReport(request.resource.data)))
+        && reportValid(request.resource.data, reportId);
 
       match /votes/{uid} {
-        allow create: if verifiedUser() && request.auth.uid == uid
+        allow create: if verifiedUm() && request.auth.uid == uid
           && request.resource.data.keys().hasAll(['voteType', 'createdAt'])
           && request.resource.data.keys().hasOnly(['voteType', 'createdAt'])
           && request.resource.data.voteType in ['CONFIRM', 'CLEARED']
@@ -103,6 +173,20 @@ service cloud.firestore {
     match /public_reports/{reportId} {
       allow get: if signedIn() && resource.data.publicationStatus == 'PUBLISHED';
       allow list: if signedIn() && boundedQuery() && resource.data.publicationStatus == 'PUBLISHED';
+      allow create: if projectionValid(reportId, request.resource.data);
+    }
+
+    match /reviewer_roles/{uid} {
+      allow get: if verifiedUser() && request.auth.uid == uid;
+    }
+
+    match /visitor_demo_uploaders/{uid} {
+      allow get: if verifiedUser() && request.auth.uid == uid;
+    }
+
+    match /report_publication_reviews/{reportId} {
+      allow get: if reviewer();
+      allow create: if decisionValid(reportId, request.resource.data);
     }
 
     match /alerts/{alertId} {

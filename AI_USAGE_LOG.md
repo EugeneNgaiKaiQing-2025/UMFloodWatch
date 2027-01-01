@@ -3228,3 +3228,61 @@ Requested a private GitHub merge and DEV demo release. AI assistance prepared th
 **Prompt** 那你把最新的 FR／NFR 验收结果同步到 GitHub 文档，写清楚邮箱验证已通过、NFR01 只完成了并发查询测试。开 PR 合进 main，Release 继续用同一个 APK，billing 和自动发布也保持关闭。
 
 **Assistance** Updated the requirements matrix, testing summary, and known limitations from the earlier device test records and the team's confirmation of fresh email verification. Distinguished 100 authenticated backend test identities from the separate warm UI observation on one APK instance. Added the verified offline cold-start scope. This documentation update creates no new runtime test evidence.
+
+## Shared Demo manual vote tally
+
+**Prompt** 那你继续帮我补还没完成的功能，先看后台推送、线上投票汇总和逐段导航里，哪些能在不换 Demo APK、不开 billing、不启用自动发布的情况下做，先做最重要的一项并验证。
+
+**Assistance** Reviewed the released client's integration points and connected the existing community selection policy to a manual reviewer command with a preview. It changes only community fields on a current, manually published incident. Android source, released APK, Firestore rules, and deployment settings were unchanged.
+
+**Verification** The existing community policy tests passed 4/4. An isolated Firestore emulator test produced 3 confirm votes and 1 cleared vote after simulated account eligibility checks, verified baseline preservation and repeat tally, and rejected expired DEMO and missing public records. Both Debug flavors built successfully and the distributed APK hash matched. A read-only production query found zero active non-DEMO manually published summaries. A live Firebase account eligibility check during tally and the corresponding change in the installed APK remain unverified.
+
+## In-app reviewer design
+
+**Prompt** 那你帮我做 App 内的 Reviewer 审核吧，让审核员能看待审核报告和照片，填理由后手动批准发布或拒绝。可以更新 APK，但最后还是只用一个版本，不开 billing，也不要自动发布。
+
+**Assistance** Reviewed existing app, Firestore and Worker boundaries and documented a proposed Reviewer flow, authorization model and acceptance cases for team implementation. No in-app code or live configuration changed.
+
+**Verification** Both existing Debug variants built successfully. The existing CLI reviewer passed an isolated Firestore emulator check for cancellation, atomic public projection and private audit record creation, duplicate protection and an expired synthetic entry without public photo or AI details. The proposed in-app queue, Reviewer authorization, photo access and rejection remain unimplemented and untested.
+
+## In-app reviewer implementation
+
+**Prompt** 不用管这个，你可以直接帮我做
+
+**Assistance** Implemented the requested Reviewer screen and private photo route, with Firebase role checks, a terminal review record, and an atomic public projection for an explicit approval. Added focused permission and photo regressions. The user separately authorized the Firestore rules and existing Cloudflare Free Worker deployment and selected one verified UM reviewer. No reviewer identifiers or credentials were added to source control.
+
+**Verification** Both Debug builds and 53 Android JVM tests per variant passed. All 25 Worker tests passed. Firestore emulator tests covered allowed approval and rejection, denied regular accounts and self-review, privacy field limits, and competing decisions. An Android emulator test opened the authenticated Reviewer queue and report detail with a local fixture. The production candidate installed over the previous APK, launched, and hid the entrance for a verified Visitor. Production Firestore rules and the existing Free Worker were updated. The specified role was verified. Worker health reported automatic publication disabled, and the anonymous reviewer-photo probe returned HTTP 401. No live report was approved or rejected. The live query found no recent active non-test reports from accounts other than the nominated reviewer. The GitHub release was not changed.
+
+## Expired DEMO reviewer acceptance candidate
+
+**Prompt** 那就加 DEMO 审核流程吧，我们两个都用同一个更新后的 APK。组员用移动数据上传两张合成图，我批准一条、拒绝一条。批准的只在 Public 显示为过期 DEMO，不上地图也不发提醒。组员的 UM 邮箱我确认后给你，验收通过再更新 GitHub Release，还是不开 billing、不自动发布。
+
+**Assistance** Added an explicit synthetic flag at submission, a DEMO-specific reviewer decision, and an expired, labeled public projection enforced by Firestore. Preserved private photo access controls and excluded synthetic submissions from both map layers. The 1.1.1 candidate keeps the existing signing certificate. Updated the existing Free Worker and Firestore rules with billing and automatic publication disabled.
+
+**Verification** The isolated Firestore policy test verified approved DEMO projection, rejected DEMO staying private, and denial of active or relabeled public DEMO writes. All 26 Worker tests and both Android unit test tasks passed. Two-device live acceptance remains pending until the second uploader's verified UM email and actual mobile data submissions are available. The GitHub Release remains unchanged pending acceptance.
+
+## Temporary Visitor DEMO acceptance
+
+**Prompt** 那如果组员的 UM 邮箱还没确认，可以先让指定的 Visitor 账号只上传两条 DEMO 给我审核吗？正式上报还是只限 UM，验收通过再更新 Release，不开 billing，也不要自动发布。
+
+**Assistance and verification** Added a temporary operator-managed Visitor permission enforced by Firestore and the Free Worker. The exception allows two reserved, create-only DEMO report IDs. The permission grants no formal reporting or Reviewer rights. The nominated verified account received a 72-hour grant, with two slots remaining, verified by a read-back. Firestore emulator tests covered both allowed slots and denied third, unflagged, expired and unauthorized writes. All 27 Worker tests and both Android unit test tasks passed. The existing simulator's signed-in Visitor session showed a checked, disabled DEMO option after installing 1.1.2. No test report was submitted by automation, and the GitHub Release remains unchanged pending real two-device acceptance.
+
+## Private photo upload for verified UM accounts
+
+**Prompt** 那你帮我改成所有已验证的 UM 账号都能上传照片，不用一个个加名单，我还是用我的 Reviewer 账号手动审核。Visitor 继续只限两条 DEMO，用同一个 APK 验收通过后再更新 Release，不开 billing，也不要自动发布。
+
+**Assistance and verification** Removed the extra per-account Worker roster check for verified UM accounts. Firestore ownership and the temporary two-slot Visitor gate still apply. All 27 Worker tests passed, including roster-free student and staff uploads, other-user denial, and the Visitor exception. Android assembled and the exact 1.1.2 APK hash remained unchanged. The existing Free Worker was deployed and reported uploads enabled and automatic publication disabled. Anonymous photo access returned HTTP 401. Read-only live checks found one approved, expired TEST ONLY DEMO with no public photo or corresponding alert and one pending DEMO without a public projection. No review decision or GitHub release change was made.
+
+## Live DEMO approval and rejection check
+
+**Prompt** 我已经用 Reviewer 拒绝了剩下那条 DEMO，待审核列表和 Public 都看不到它了。你帮我核对线上验收结果，确认通过后把同一个 1.1.2 APK 更新到 GitHub Release，还是不开 billing、不自动发布。
+
+**Verification** Confirmed both reserved DEMO submissions and both human audit entries with the designated Reviewer. The approved DEMO had an expired TEST ONLY public projection without private fields. The rejected DEMO lacked a public projection. Both private photo and assessment keys were present in KV, and neither report had an associated alert. No private media content was fetched. The Worker reported automatic publication disabled. Mobile data usage at submission must be confirmed by the participants. The APK hash matched the acceptance artifact.
+
+**Release** The user confirmed that uploads and review both used Wi-Fi, and accepted that scope as the release gate. Published the original signed 1.1.2 APK as the sole asset of the latest GitHub release. The downloaded asset SHA-256 and the public GitHub release digest matched the accepted local APK. No source changes were pushed during the release.
+
+## v1.1.2 source and acceptance documentation sync
+
+**Prompt** 那你帮我把能重建这个 1.1.2 APK 的源码、Worker 和 Firestore 规则同步到 GitHub，更新 README 和验收记录，写清楚这次是 Wi-Fi 通过、移动数据还没测。开 PR 合进 main，Release 继续用同一个 APK，不上传密钥或测试账号资料，billing 和自动发布保持关闭。
+
+**Assistance and verification** Prepared the released Android source, Worker, Firestore rules and acceptance documentation. Reran the full Android build and JVM tests with local configuration. The rebuilt APK matched the published SHA-256. The Worker passed 27 local tests and a dry-run bundle, the Firestore emulator reviewer test passed, and the rules matched production. The release asset and deployed services were untouched.

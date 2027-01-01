@@ -7,7 +7,7 @@
 - [Verified results and test boundaries](SHARED_DEMO_TESTING.md)
 - [Known limitations](KNOWN_LIMITATIONS.md)
 - [Cloudflare Worker setup](../tools/shared-demo-worker/README.md)
-- [Manual reviewer workflow](../tools/shared-demo-review/README.md)
+- [In-app Reviewer workflow](REVIEWER_APP_HANDOFF.md), [production Firestore rules](firebase/production.rules) and [CLI review tools](../tools/shared-demo-review/README.md)
 
 ## Development reference and history
 

@@ -1,14 +1,14 @@
 # UM FloodWatch shared Demo
 
-Download `UM-FloodWatch-Private-Staging.apk` from the [shared Demo release](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.0.0-shared-demo). On Android, open the downloaded file and install it. Open **UM FloodWatch** while connected to Wi-Fi or mobile data. Firebase and Cloudflare are already configured in the downloadable APK.
+Download `UM-FloodWatch-1.1.2-DEMO.apk` from the [v1.1.2 release](https://github.com/EugeneNgaiKaiQing-2025/UMFloodWatch/releases/tag/v1.1.2). Open the file on Android to install or update **UM FloodWatch**. Firebase and Cloudflare are configured in the distributed APK. The release acceptance run used Wi-Fi for upload and review. The 1.1.2 mobile-data workflow remains untested.
 
-- Open **Reports → Public → All status** for the manually approved, expired KK1 simulation. It carries the **TEST ONLY – Simulated incident (DEMO)** label.
-- Use the designated verified UM test account for the private photo and Gemma 4 recording. Use that account only with its owner's participation. Upload a synthetic test image on recording day. The staging service retains images and results for 24 hours.
-- Keep the moderator steps on the reviewer's computer. The App displays the approved summary through Firestore.
+- Open **Reports → Public → All status** for the expired, manually approved **TEST ONLY – Simulated incident (DEMO)** summaries.
+- Use an account with a verified UM email for photo upload and private Gemma 4 results. Mark synthetic uploads **DEMO only · simulated incident**. The service retains photos and results for 24 hours. A designated verified Visitor can upload up to two DEMO reports if given a temporary grant.
+- The appointed Reviewer opens **Profile → Review reports** to view the private photo, enter a reason and choose **Approve expired DEMO** or **Reject report**. An approval produces an expired public summary without a map marker or alert. A rejection stays private.
 
 ## Rebuild this Demo
 
-Use JBR/JDK 21, Android SDK 35, and the included Gradle wrapper. Obtain the authorized Firebase Android client configuration for application ID `com.um.floodwatch` from the project maintainer. Put it at `app/google-services.json` on your computer. Git ignores that file. Set `ANDROID_HOME` or use Android Studio to configure the SDK.
+Use the v1.1.2 source on the default branch, JBR/JDK 21, Android SDK 35, and the included Gradle wrapper. Obtain the authorized Firebase Android client configuration for application ID `com.um.floodwatch` from the project maintainer and save it locally as `app/google-services.json`. Git ignores this file. Set `ANDROID_HOME` or configure the SDK in Android Studio. The generated source archives on the v1.1.2 APK release reflect the earlier tag snapshot.
 
 On Windows, run:
 
@@ -18,12 +18,13 @@ On Windows, run:
 
 The build output is `app/build/outputs/apk/production/debug/app-production-debug.apk`. On macOS or Linux, use `./gradlew` with the same task and property. For identical distribution bytes, use the release asset. The local Android debug signing key can vary by machine, so a local build can require a separate installation. The original signing key is kept outside Git.
 
-The release APK SHA-256 is `542e23180756054b495417d4596173f934b8ce1b0908bdfa518c52f5adedcabc`.
+The release APK SHA-256 is `962fa9c7cce5f3a814233e27c6827f954193a574653f2eb87f3a804d8bbba88f`.
 
 ## Backend and verification
 
 - [Cloudflare Worker and local setup](../tools/shared-demo-worker/README.md)
-- [Manual reviewer tool](../tools/shared-demo-review/README.md)
+- [Reviewer workflow](REVIEWER_APP_HANDOFF.md) and [production Firestore rules](firebase/production.rules)
+- [CLI review and manual vote tools](../tools/shared-demo-review/README.md)
 - [Shared Demo tests and results](SHARED_DEMO_TESTING.md)
 
-The shared service uses Firebase Spark and Cloudflare Workers Free. Publication requires an explicit reviewer action. The previous `v1.0.0-demo` release and the existing `Start-Demo.ps1` instructions describe the historical local DEV workflow.
+The shared service uses Firebase Spark and Cloudflare Workers Free. Billing is disabled and publication requires an explicit reviewer action. The previous `v1.0.0-demo` release and the existing `Start-Demo.ps1` instructions describe the historical local DEV workflow.

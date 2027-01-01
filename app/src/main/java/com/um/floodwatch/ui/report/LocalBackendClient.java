@@ -49,7 +49,17 @@ public final class LocalBackendClient {
     }
 
     public void loadPhoto(FirebaseUser user, String reportId, PhotoCallback callback) {
-        if ((!isAvailable(user) && !LocalAssessmentClient.sharedEnabled()) || user == null
+        if (!isAvailable(user) && !LocalAssessmentClient.sharedEnabled()) { callback.onResult(null); return; }
+        readPhoto(user, reportId, LocalAssessmentClient.reportsEndpoint(), callback);
+    }
+
+    public void loadReviewerPhoto(FirebaseUser user, String reportId, PhotoCallback callback) {
+        if (!LocalAssessmentClient.sharedEnabled()) { callback.onResult(null); return; }
+        readPhoto(user, reportId, BuildConfig.SHARED_REPORT_ORIGIN + "/v1/reviewer/reports/", callback);
+    }
+
+    private void readPhoto(FirebaseUser user, String reportId, String endpoint, PhotoCallback callback) {
+        if (user == null
                 || user.isAnonymous() || !safeId(reportId)) { callback.onResult(null); return; }
         WORKER.execute(() -> {
             Bitmap bitmap = null;
@@ -57,7 +67,7 @@ public final class LocalBackendClient {
             try {
                 String token = Tasks.await(user.getIdToken(false)).getToken();
                 if (token == null) throw new IOException("Missing session token");
-                connection = (HttpURLConnection) new URL(LocalAssessmentClient.reportsEndpoint() + reportId + "/photo").openConnection();
+                connection = (HttpURLConnection) new URL(endpoint + reportId + "/photo").openConnection();
                 connection.setInstanceFollowRedirects(false);
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(5000);
